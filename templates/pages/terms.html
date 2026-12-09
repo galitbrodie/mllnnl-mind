@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Terms · mllnnl mind{% endblock %}
 {% block content %}
-<p class="draft"><strong>Draft for legal review.</strong> Not yet approved by mllnnl or its counsel.</p>
+{% if POLICY_DRAFT %}<p class="draft"><strong>Draft for legal review.</strong> Not yet approved by mllnnl or its counsel.</p>{% endif %}
 <h1>Terms of use</h1>
 <p class="muted">Last updated {{ POLICY_UPDATED }}</p>
 <p>mllnnl mind is a private tool operated by mllnnl for its clients. Access is by invitation only. Use of the tool is governed by the services agreement between mllnnl and each client.</p>

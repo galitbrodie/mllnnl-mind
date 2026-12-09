@@ -5,6 +5,8 @@
 <h1>Rules and settings</h1>
 <p class="muted">Changes apply to the next comment the AI reviews. Every change is in the audit log.{% if not is_admin %} Only workspace admins can make changes.{% endif %}</p>
 
+{% if is_admin %}<p><a href="{% url 'connect_screen' ws.slug %}">Connect Pages and Instagram →</a></p>{% endif %}
+
 <h2 id="rules">Rules</h2>
 <p class="muted">Write each rule the way you'd brief a new community manager. Rules shape the AI's decision and drafts, but they can never stop it escalating.</p>
 {% for r in rules %}

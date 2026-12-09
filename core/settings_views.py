@@ -8,7 +8,12 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from django.conf import settings as dj_settings
+
+from meta.graph import GraphClient, GraphError, LiveActionsDisabled
+
 from . import ai
+from . import connect as connect_lib
 from .models import (
     Asset, AssetKind, Comment, EscalationTopic, Membership, Post, Role, Rule, WorkspaceSettings, audit,
 )
@@ -189,3 +194,60 @@ def settings_save(request, slug):
           after={"auto_approve_categories": s.auto_approve_categories, "escalation_reminder_hours": hours})
     messages.success(request, "Settings saved.")
     return _back(ws, "#settings")
+
+
+# --- Connect Pages ---------------------------------------------------------------
+
+GRAPH = GraphClient  # tests swap this for a fake
+
+
+@login_required
+def connect_screen(request, slug):
+    ws, m = _membership(request, slug)
+    _require_admin(request, m)
+    token = dj_settings.META_SYSTEM_USER_TOKEN
+    if request.method == "POST":
+        try:
+            connect_lib.connect_pages(ws, token, request.POST.getlist("page"), actor=request.user,
+                                      client_factory=GRAPH)
+            messages.success(request, "Connected. Live comments stay off until you turn them on below.")
+        except connect_lib.ConnectError as exc:
+            messages.error(request, str(exc))
+        except GraphError as exc:
+            messages.error(request, f"Meta returned an error: {exc}")
+        return redirect(f"/w/{ws.slug}/settings/connect/")
+
+    pages, error = [], ""
+    if not token:
+        error = "No system user token is set (META_SYSTEM_USER_TOKEN). Add it to the environment, then reload."
+    else:
+        try:
+            pages = connect_lib.available_pages(token, GRAPH)
+        except GraphError as exc:
+            error = f"Meta returned an error: {exc}"
+    connected = {a.external_id: a for a in Asset.objects.filter(is_active=True).select_related("workspace")}
+    for p in pages:
+        p["asset"] = connected.get(p["id"])
+        ig = p.get("instagram_business_account")
+        p["ig_asset"] = connected.get(ig["id"]) if ig else None
+    return render(request, "app/connect.html", {
+        "ws": ws, "pages": pages, "error": error,
+        "assets": Asset.objects.filter(workspace=ws, is_active=True).order_by("kind", "name"),
+        "live_allowed": dj_settings.LIVE_ACTIONS_ENABLED and ws.slug in dj_settings.LIVE_WORKSPACES,
+    })
+
+
+@login_required
+@require_POST
+def live_comments_on(request, slug):
+    ws, m = _membership(request, slug)
+    _require_admin(request, m)
+    try:
+        names = connect_lib.turn_on_live_comments(ws, actor=request.user, client_factory=GRAPH)
+        messages.success(request, "Live comments on for " + (", ".join(names) or "no Pages"))
+    except LiveActionsDisabled:
+        messages.error(request, "Live actions are off for this workspace, so Meta wasn't contacted. "
+                                "Turn on LIVE_ACTIONS_ENABLED and add it to LIVE_WORKSPACES first.")
+    except GraphError as exc:
+        messages.error(request, f"Meta returned an error: {exc}")
+    return redirect(f"/w/{ws.slug}/settings/connect/")

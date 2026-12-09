@@ -7,4 +7,5 @@ def site(request):
         "RETENTION_DAYS": settings.COMMENTER_DATA_RETENTION_DAYS,
         "POLICY_UPDATED": "December 8, 2026",
         "LIVE_ACTIONS_ENABLED": settings.LIVE_ACTIONS_ENABLED,
+        "POLICY_DRAFT": settings.POLICY_DRAFT,
     }

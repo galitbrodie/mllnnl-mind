@@ -1,25 +1,23 @@
 """Connect a workspace to Facebook Pages (and their linked Instagram accounts).
 
-Usage:
-  uv run python manage.py connect_meta --workspace bri-10day --list
-  uv run python manage.py connect_meta --workspace bri-10day --page <PAGE_ID>
+    uv run python manage.py connect_meta --workspace mllnnl-test --list
+    uv run python manage.py connect_meta --workspace mllnnl-test --page 524083294368914
 
-The system user token is read from a hidden prompt (or META_SYSTEM_USER_TOKEN),
-never from the command line, so it doesn't land in shell history.
+The same thing is on the Connect Pages screen. The token comes from META_SYSTEM_USER_TOKEN
+or a hidden prompt, never the command line, so it doesn't land in shell history.
 """
 
 import getpass
-import os
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
 
-from core.models import Asset, AssetKind, Connection, Platform, Workspace, audit
-from meta.graph import GraphClient
+from core.connect import ConnectError, available_pages, connect_pages
+from core.models import Workspace
 
 
 class Command(BaseCommand):
-    help = "Connect a workspace to Facebook Pages and linked Instagram accounts using a system user token."
+    help = "Connect a workspace to Facebook Pages and linked Instagram accounts using the system user token."
 
     def add_arguments(self, parser):
         parser.add_argument("--workspace", required=True)
@@ -31,32 +29,16 @@ class Command(BaseCommand):
         ws = Workspace.objects.filter(slug=workspace).first()
         if not ws:
             raise CommandError(f"No workspace '{workspace}'")
-        token = os.environ.get("META_SYSTEM_USER_TOKEN") or getpass.getpass("System user token: ")
-        pages = GraphClient(token).list_pages()
+        token = settings.META_SYSTEM_USER_TOKEN or getpass.getpass("System user token: ")
         if list or not page:
-            for p in pages:
+            for p in available_pages(token):
                 ig = p.get("instagram_business_account") or {}
                 self.stdout.write(f"{p['id']}  {p['name']}" + (f"  (Instagram: @{ig.get('username')} {ig.get('id')})" if ig else ""))
             return
-        wanted = {p["id"]: p for p in pages if p["id"] in set(page)}
-        missing = set(page) - set(wanted)
-        if missing:
-            raise CommandError(f"Token can't see these Pages: {', '.join(missing)}")
-        with transaction.atomic():
-            conn = Connection.objects.create(workspace=ws, platform=Platform.FACEBOOK, label=label, access_token=token)
-            for p in wanted.values():
-                Asset.objects.update_or_create(kind=AssetKind.FACEBOOK_PAGE, external_id=p["id"], defaults=dict(
-                    workspace=ws, connection=conn, name=p["name"], access_token=p.get("access_token", ""), is_active=True))
-                ig = p.get("instagram_business_account")
-                if ig:
-                    Asset.objects.update_or_create(kind=AssetKind.INSTAGRAM_ACCOUNT, external_id=ig["id"], defaults=dict(
-                        workspace=ws, connection=conn, name=f"@{ig.get('username', ig['id'])}",
-                        access_token=p.get("access_token", ""), is_active=True))
-            audit("connection.created", workspace=ws, actor_label="cli", obj=conn, pages=list_ids(wanted))
+        try:
+            connect_pages(ws, token, page, actor_label="cli", label=label)
+        except ConnectError as exc:
+            raise CommandError(str(exc))
         self.stdout.write(self.style.SUCCESS(
-            f"Connected {len(wanted)} Page(s) to {ws.name}. Webhooks are NOT subscribed: run subscribe_webhooks "
-            "after Galit's go-ahead, outside the weekday deploy blackout."))
-
-
-def list_ids(d):
-    return sorted(d)
+            f"Connected {len(page)} Page(s) to {ws.name}. Live comments are off until you turn them on "
+            "(Connect Pages screen or subscribe_webhooks)."))

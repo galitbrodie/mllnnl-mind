@@ -1,0 +1,37 @@
+{% extends "app/base.html" %}
+{% block title %}Connect Pages · {{ ws.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'workspace_settings' ws.slug %}">← Rules and settings</a></p>
+<h1>Connect Pages and Instagram</h1>
+<p class="muted">These are the Facebook Pages shared with mllnnl's business portfolio. Connecting a Page also connects the Instagram account linked to it. Connecting reads only; nothing is posted.</p>
+
+<h2>Connected to {{ ws.name }}</h2>
+<div class="card">
+  {% for a in assets %}
+    <div class="row"><span>{{ a.get_kind_display }} · <strong>{{ a.name }}</strong></span>
+      <span class="tag {% if a.webhooks_subscribed or a.kind != 'fb_page' %}t-reply{% endif %}">Connected{% if a.kind == 'fb_page' %} · {{ a.webhooks_subscribed|yesno:"Live comments on,Live comments off" }}{% endif %}</span></div>
+  {% empty %}<p class="muted">Nothing connected yet.</p>{% endfor %}
+  {% if assets %}
+  <form method="post" action="{% url 'live_comments_on' ws.slug %}" style="margin-top:12px">{% csrf_token %}
+    <button class="primary" {% if not live_allowed %}disabled{% endif %}>Turn on live comments</button>
+    {% if not live_allowed %}<span class="muted">Live actions are off for this workspace.</span>{% endif %}
+  </form>
+  {% endif %}
+</div>
+
+<h2>Available</h2>
+{% if error %}<p class="msg error">{{ error }}</p>{% endif %}
+{% if pages %}
+<form class="card" method="post">{% csrf_token %}
+  {% for p in pages %}
+    <label class="row" style="padding:6px 0">
+      <span><input type="checkbox" name="page" value="{{ p.id }}" {% if p.asset %}disabled{% endif %}>
+        <strong>{{ p.name }}</strong> <span class="muted">Page {{ p.id }}</span>
+        {% if p.instagram_business_account %} + <strong>@{{ p.instagram_business_account.username }}</strong>{% else %} <span class="muted">(no Instagram linked)</span>{% endif %}</span>
+      {% if p.asset %}<span class="muted">{% if p.asset.workspace_id == ws.id %}Connected here{% else %}Connected to {{ p.asset.workspace.name }}{% endif %}</span>{% endif %}
+    </label>
+  {% endfor %}
+  <div class="actions"><button class="primary">Connect selected</button></div>
+</form>
+{% elif not error %}<p class="muted">The system user can't see any Pages yet.</p>{% endif %}
+{% endblock %}

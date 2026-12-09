@@ -1,4 +1,4 @@
-"""Settings for the mllnnl comment platform.
+"""Settings for mllnnl mind.
 
 Every secret comes from the environment. Nothing sensitive lives in this file.
 Local development reads a `.env` file (git-ignored); Render reads its own
@@ -55,6 +55,12 @@ META_APP_ID = env("META_APP_ID")
 META_APP_SECRET = env("META_APP_SECRET")
 META_WEBHOOK_VERIFY_TOKEN = env("META_WEBHOOK_VERIFY_TOKEN")
 META_GRAPH_VERSION = env("META_GRAPH_VERSION", "v24.0")
+META_SYSTEM_USER_TOKEN = env("META_SYSTEM_USER_TOKEN")  # secret: .env / Render only
+META_BUSINESS_ID = env("META_BUSINESS_ID", "562411333869443")  # mllnnl business portfolio
+META_TEST_PAGE_ID = env("META_TEST_PAGE_ID", "524083294368914")  # mllnnl Facebook Page
+META_AD_ACCOUNT_ID = env("META_AD_ACCOUNT_ID")  # act_..., for ads_read
+# Shows a "Draft for legal review" banner on the policy pages until legal signs off.
+POLICY_DRAFT = env_bool("POLICY_DRAFT", True)
 
 # Master switch. Until this is true the app never calls Meta to post, hide or
 # subscribe anything, whatever else is configured. Galit flips it, not code.

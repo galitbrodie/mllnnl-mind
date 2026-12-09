@@ -242,3 +242,122 @@ def test_preflight_fails_without_connection(db, settings):
     text = out.getvalue()
     assert "FAIL  Meta connection is active" in text and "PASS  Escalation contact" in text
     assert not Action.objects.exists()  # changes nothing
+
+
+# --- Connect screen and permission check -------------------------------------------
+
+class FakeMeta:
+    """Fake Graph client covering the reads the connect screen and permission check use."""
+    subscribed = []
+
+    def __init__(self, token, workspace=None):
+        self.token, self.workspace = token, workspace
+
+    def list_pages(self):
+        return [{"id": "524083294368914", "name": "mllnnl", "access_token": "page-tok",
+                 "instagram_business_account": {"id": "IG77", "username": "mllnnl"}}]
+
+    def get(self, path, **params):
+        if path.endswith("/posts"):
+            return {"data": [{"id": "P1"}]}
+        if path.endswith("/comments"):
+            return {"data": [{"id": "C1", "from": {"id": "U", "name": "Dana"}}]}
+        if path.endswith("/subscribed_apps"):
+            return {"data": []}
+        if path.endswith("/media"):
+            return {"data": [{"id": "M1"}]}
+        if path == "IG77":
+            return {"username": "mllnnl", "media_count": 12}
+        return {"name": "mllnnl"}
+
+
+
+@pytest.fixture
+def test_ws(db, settings):
+    from django.contrib.auth.models import User
+    from core.models import Workspace
+    settings.META_SYSTEM_USER_TOKEN = "sys-token"
+    w = Workspace.objects.create(name="mllnnl (test)", slug="mllnnl-test")
+    u = User.objects.create_user("galit", "g@mllnnl.test", PW)
+    Membership.objects.create(workspace=w, user=u, role=Role.ADMIN, receives_escalations=True)
+    return w
+
+
+def test_connect_screen_lists_and_connects(client, test_ws, monkeypatch):
+    from core import settings_views
+    from core.models import Asset, Connection
+    monkeypatch.setattr(settings_views, "GRAPH", FakeMeta)
+    client.login(username="galit", password=PW)
+    page = client.get("/w/mllnnl-test/settings/connect/").content.decode()
+    assert "524083294368914" in page and "@mllnnl" in page
+    client.post("/w/mllnnl-test/settings/connect/", {"page": ["524083294368914"]})
+    assert set(Asset.objects.values_list("name", flat=True)) == {"mllnnl", "@mllnnl"}
+    assert Connection.objects.get().access_token == "sys-token"  # stored encrypted
+    client.post("/w/mllnnl-test/settings/connect/", {"page": ["524083294368914"]})  # reconnect: no duplicates
+    assert Connection.objects.count() == 1 and Asset.objects.count() == 2
+
+
+def test_connect_refuses_page_owned_by_other_client(client, test_ws, ws, monkeypatch):
+    from core import settings_views
+    from core.models import Asset
+    monkeypatch.setattr(settings_views, "GRAPH", FakeMeta)
+    Asset.objects.filter(external_id="PAGE1").update(external_id="524083294368914")  # bri-10day owns it
+    client.login(username="galit", password=PW)
+    client.post("/w/mllnnl-test/settings/connect/", {"page": ["524083294368914"]})
+    assert Asset.objects.get(external_id="524083294368914").workspace == ws
+
+
+def test_live_comments_blocked_until_allowlisted(client, test_ws, monkeypatch, settings):
+    import httpx
+    from core import settings_views
+    from core.models import Asset
+    from meta.graph import GraphClient
+    posted = []
+
+    def handler(request):
+        posted.append(request.url.path)
+        return httpx.Response(200, json={"success": True})
+
+    def real_client_fake_network(token, workspace=None):
+        return GraphClient(token, workspace=workspace, http=httpx.Client(transport=httpx.MockTransport(handler)))
+
+    monkeypatch.setattr(settings_views, "GRAPH", FakeMeta)
+    client.login(username="galit", password=PW)
+    client.post("/w/mllnnl-test/settings/connect/", {"page": ["524083294368914"]})
+    monkeypatch.setattr(settings_views, "GRAPH", real_client_fake_network)
+    client.post("/w/mllnnl-test/settings/connect/live/")
+    assert posted == []  # live off: the real guard stops it before any request
+    settings.LIVE_ACTIONS_ENABLED = True
+    settings.LIVE_WORKSPACES = ["bri-10day"]
+    client.post("/w/mllnnl-test/settings/connect/live/")
+    assert posted == []  # live on, but this workspace isn't listed
+    settings.LIVE_WORKSPACES = ["mllnnl-test"]
+    client.post("/w/mllnnl-test/settings/connect/live/")
+    assert posted and posted[0].endswith("/524083294368914/subscribed_apps")
+    assert Asset.objects.get(kind="fb_page").webhooks_subscribed
+
+
+def test_permission_check_reads_only(db, settings, monkeypatch):
+    from io import StringIO
+    from django.core.management import call_command
+    from core.management.commands import meta_permission_check as cmd
+    settings.META_SYSTEM_USER_TOKEN = "sys-token"
+    settings.META_AD_ACCOUNT_ID = ""
+    monkeypatch.setattr(cmd, "GRAPH", FakeMeta)
+    out = StringIO()
+    call_command("meta_permission_check", stdout=out)
+    text = out.getvalue()
+    for perm in ("pages_show_list", "business_management", "pages_read_engagement", "pages_read_user_content",
+                 "pages_manage_metadata", "instagram_basic", "instagram_manage_comments"):
+        assert f"OK    {perm}" in text, perm
+    assert "SKIP  ads_read" in text and "SKIP  pages_manage_engagement" in text
+    assert "sys-token" not in text and "page-tok" not in text
+
+
+def test_policy_draft_banner_switch(client, settings, db):
+    settings.POLICY_DRAFT = True
+    assert "Draft for legal review" in client.get("/privacy/").content.decode()
+    settings.POLICY_DRAFT = False
+    for url in ("/privacy/", "/terms/", "/data-deletion/"):
+        r = client.get(url)
+        assert r.status_code == 200 and "Draft for legal review" not in r.content.decode() and "mllnnl mind" in r.content.decode()

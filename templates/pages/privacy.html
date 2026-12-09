@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Privacy policy · mllnnl mind{% endblock %}
 {% block content %}
-<p class="draft"><strong>Draft for legal review.</strong> Not yet approved by mllnnl or its counsel. Remove this notice once signed off.</p>
+{% if POLICY_DRAFT %}<p class="draft"><strong>Draft for legal review.</strong> Not yet approved by mllnnl or its counsel. Remove this notice once signed off.</p>{% endif %}
 <h1>Privacy policy</h1>
 <p class="muted">Last updated {{ POLICY_UPDATED }}</p>
 
@@ -13,6 +13,7 @@
   <li><strong>Comments on our clients' posts and ads</strong> on Facebook and Instagram: the comment text, when it was posted, the post it belongs to, and the public name and platform ID of the person who wrote it.</li>
   <li><strong>Messages sent to our clients' accounts</strong>, once that feature is turned on: the same kinds of information.</li>
   <li><strong>Account information for the people who use the tool</strong>: name, work email, and a record of what they review and approve.</li>
+  <li><strong>Information about our clients' ads</strong>: ad and campaign names, status, and which post an ad runs, so comments on ads appear alongside other comments. We do not receive information about who saw or clicked an ad.</li>
   <li><strong>Access tokens</strong> that Meta gives us so we can act for our clients' accounts. These are stored encrypted.</li>
 </ul>
 <p>We do not collect passwords for Facebook or Instagram, and we do not access anything beyond the accounts our clients have authorized.</p>

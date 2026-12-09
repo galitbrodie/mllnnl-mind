@@ -15,28 +15,14 @@ Two switches protect clients. Both must allow it before anything posts or hides:
 Nothing here posts or hides anything. **Never paste a token, key or password into chat.**
 Enter them straight into Render or the terminal prompt.
 
-### A1. mllnnl test accounts (Galit or a Business Manager admin)
-- [ ] Decide which mllnnl Facebook Page to test on. Replies we approve will be **public on that Page**,
-      so use a dedicated test post and delete the test replies afterwards.
-- [ ] Make sure its Instagram account is a **Professional** account linked to that Page.
-- [ ] Both are owned by, or shared with, mllnnl's Business Manager.
-
-### A2. Meta app (developers.facebook.com, as a Business Manager admin)
-- [ ] Create an app, type **Business**, owned by mllnnl's Business Manager. Name: "mllnnl mind".
-- [ ] Add products: **Webhooks** and **Facebook Login for Business**.
-- [ ] Leave it in **Development mode**. In Development mode, Meta only sends webhooks and allows
-      actions for people with a role on the app. Add everyone who will post test comments as
-      **Testers** under App roles, and they accept the invite in their Facebook settings.
-      (Comments from the public need Advanced Access, which needs App Review. That comes later.)
-- [ ] Note the App ID and App Secret (Settings → Basic). They go into Render, not anywhere else.
-
-### A3. System user and token (Business Manager → Users → System users)
-- [ ] Create a system user, role **Admin**, named "mllnnl mind".
-- [ ] Assign it the app (full control), the test Page (full control) and the Instagram account.
-- [ ] Generate a token for the app with: `pages_show_list`, `business_management`,
-      `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement`,
-      `pages_manage_metadata`, `instagram_basic`, `instagram_manage_comments`.
-      Choose "Never" for expiry. Keep it in your password manager until step B4.
+### A1 to A3. Meta: done (December 8, 2026)
+- Test assets: mllnnl Facebook Page `524083294368914` and the linked **@mllnnl** Instagram account.
+- App: **mllnnl mind**, App ID `1486100836809972`, Tech Provider, owned by business portfolio `562411333869443`.
+- System user: **mllnnl mind** (`61596997906650`), Employee, with access to the Page, @mllnnl and the app.
+  Token never expires. Galit keeps it in `.env` as `META_SYSTEM_USER_TOKEN`, with `META_APP_SECRET`.
+- Still to do in Meta: add everyone who'll post test comments as app **Testers** (Development mode only
+  sends webhooks for people with a role on the app), and assign an ad account to the system user for `ads_read`.
+- Replies we approve are **public on the mllnnl Page**. Use a dedicated test post and delete the test replies afterwards.
 
 ### A4. Other services
 - [ ] **Anthropic API key** from the Claude Console, for an mllnnl workspace with a spend limit set.
@@ -56,7 +42,10 @@ Enter them straight into Render or the terminal prompt.
 | `CSRF_TRUSTED_ORIGINS` | `https://mind.mllnnl.com` |
 | `PUBLIC_BASE_URL` | `https://mind.mllnnl.com` |
 | `TOKEN_ENCRYPTION_KEYS` | generate locally: `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
-| `META_APP_ID`, `META_APP_SECRET` | from A2 |
+| `META_APP_ID` | `1486100836809972` |
+| `META_APP_SECRET`, `META_SYSTEM_USER_TOKEN` | from your password manager |
+| `META_AD_ACCOUNT_ID` | once assigned, `act_...` |
+| `POLICY_DRAFT` | `true` until legal signs off, then `false` |
 | `META_WEBHOOK_VERIFY_TOKEN` | any long random string; you'll paste the same into Meta in B3 |
 | `ANTHROPIC_API_KEY` | from A4 |
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | from A4 |
@@ -92,13 +81,9 @@ Commands run in the Render **Shell** tab of the web service, prefixed with `uv r
    - Facebook Login for Business → Settings: Deauthorize callback `https://mind.mllnnl.com/meta/deauthorize/`.
    - Webhooks → **Page**: callback `https://mind.mllnnl.com/meta/webhook/`, verify token from A5,
      subscribe to the `feed` field. Webhooks → **Instagram**: same callback and token, subscribe to `comments`.
-4. **Connect the test Page.** The prompt asks for the system-user token from A3; it isn't echoed or saved anywhere but encrypted in the database.
-   ```bash
-   uv run python manage.py connect_meta --workspace mllnnl-test --list
-   ```
-   ```bash
-   uv run python manage.py connect_meta --workspace mllnnl-test --page <PAGE_ID> --label "mllnnl system user"
-   ```
+4. **Connect the mllnnl Page.** In the app: mllnnl (test) → Rules and settings → **Connect Pages**. It lists
+   what the system user can see; tick the mllnnl Page (it brings @mllnnl with it) and click Connect.
+   (Command-line alternative: `uv run python manage.py connect_meta --workspace mllnnl-test --page 524083294368914`.)
 5. **Brand voice.** Upload a short mllnnl voice doc through the Shell, or add rules on the Rules and settings page.
    ```bash
    uv run python manage.py import_guardrail --workspace mllnnl-test --title "mllnnl voice" voice.md
@@ -109,10 +94,7 @@ Commands run in the Render **Shell** tab of the web service, prefixed with `uv r
    ```
 7. **Turn on for the test workspace only.** In the environment group set
    `LIVE_ACTIONS_ENABLED=true` and `LIVE_WORKSPACES=mllnnl-test`, then restart both services.
-8. **Subscribe the Page to webhooks.**
-   ```bash
-   uv run python manage.py subscribe_webhooks --workspace mllnnl-test
-   ```
+8. **Turn on live comments** on the Connect Pages screen (or `uv run python manage.py subscribe_webhooks --workspace mllnnl-test`).
 9. **Preflight again.** It should end with "Ready".
    ```bash
    uv run python manage.py preflight --workspace mllnnl-test

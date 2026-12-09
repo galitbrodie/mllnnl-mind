@@ -22,4 +22,6 @@ urlpatterns = [
     path("<slug:slug>/settings/topics/<int:pk>/remove/", sv.topic_remove, name="topic_remove"),
     path("<slug:slug>/settings/members/<int:pk>/escalations/", sv.member_escalations, name="member_escalations"),
     path("<slug:slug>/settings/save/", sv.settings_save, name="settings_save"),
+    path("<slug:slug>/settings/connect/", sv.connect_screen, name="connect_screen"),
+    path("<slug:slug>/settings/connect/live/", sv.live_comments_on, name="live_comments_on"),
 ]
