@@ -46,6 +46,10 @@ SECRET_KEY = env("SECRET_KEY") or ("insecure-local-only" if DEBUG else env("SECR
 
 ALLOWED_HOSTS = [h for h in env("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 CSRF_TRUSTED_ORIGINS = [o for o in env("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+# Render sets RENDER_EXTERNAL_HOSTNAME (the .onrender.com address); accept it alongside the custom domain.
+if env("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
+    CSRF_TRUSTED_ORIGINS.append(f"https://{env('RENDER_EXTERNAL_HOSTNAME')}")
 
 # Public base URL, used in the privacy policy and data deletion status links.
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
