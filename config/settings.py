@@ -86,7 +86,7 @@ EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "mind@mllnnl.com")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "mind@mlln.nl")
 # mllnnl people who hear about broken connections for every client.
 OPS_EMAILS = [e for e in env("OPS_EMAILS", "").split(",") if e]
 
@@ -101,7 +101,7 @@ TOKEN_ENCRYPTION_KEYS = [k for k in env("TOKEN_ENCRYPTION_KEYS", "").split(",") 
 # actions (who approved what, what we posted) are kept. Placeholder until
 # Galit confirms the number.
 COMMENTER_DATA_RETENTION_DAYS = int(env("COMMENTER_DATA_RETENTION_DAYS", "365"))
-PRIVACY_CONTACT_EMAIL = env("PRIVACY_CONTACT_EMAIL", "privacy@mllnnl.com")
+PRIVACY_CONTACT_EMAIL = env("PRIVACY_CONTACT_EMAIL", "privacy@mlln.nl")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

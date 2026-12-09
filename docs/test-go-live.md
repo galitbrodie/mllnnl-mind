@@ -26,9 +26,9 @@ Enter them straight into Render or the terminal prompt.
 
 ### A4. Other services
 - [ ] **Anthropic API key** from the Claude Console, for an mllnnl workspace with a spend limit set.
-- [ ] **Email**: an SMTP provider (e.g. Postmark) with `mind@mllnnl.com` (or another sender) verified.
+- [ ] **Email**: an SMTP provider (e.g. Postmark) with `mind@mlln.nl` (or another sender) verified.
       Note host, username, password.
-- [ ] **Domain**: pick an address, e.g. `mind.mllnnl.com`.
+- [ ] **Domain**: `mind.mlln.nl`. DNS for mlln.nl is at iwantmyname: CNAME `mind` → `mllnnl-mind-02a0.onrender.com`.
 
 ### A5. Render (dashboard)
 - [ ] New → Blueprint → connect the repo → it reads `render.yaml`: one web service, one worker,
@@ -38,9 +38,9 @@ Enter them straight into Render or the terminal prompt.
 
 | Variable | Value |
 |---|---|
-| `ALLOWED_HOSTS` | `mind.mllnnl.com` |
-| `CSRF_TRUSTED_ORIGINS` | `https://mind.mllnnl.com` |
-| `PUBLIC_BASE_URL` | `https://mind.mllnnl.com` |
+| `ALLOWED_HOSTS` | `mind.mlln.nl` |
+| `CSRF_TRUSTED_ORIGINS` | `https://mind.mlln.nl` |
+| `PUBLIC_BASE_URL` | `https://mind.mlln.nl` |
 | `TOKEN_ENCRYPTION_KEYS` | generate locally: `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `META_APP_ID` | `1486100836809972` |
 | `META_APP_SECRET`, `META_SYSTEM_USER_TOKEN` | from your password manager |
@@ -63,7 +63,7 @@ Enter them straight into Render or the terminal prompt.
 Commands run in the Render **Shell** tab of the web service, prefixed with `uv run`.
 
 1. **Deploy.** Manual deploy of the web service and the worker. The deploy runs migrations.
-   Check `https://mind.mllnnl.com/healthz` returns `ok` and `/privacy/` loads.
+   Check `https://mind.mlln.nl/healthz` returns `ok` and `/privacy/` loads.
 2. **Workspace and your login.**
    ```bash
    uv run python manage.py setup_workspace --slug mllnnl-test --name "mllnnl (test)" --org mllnnl --admin galit --admin-email <your email>
@@ -76,10 +76,10 @@ Commands run in the Render **Shell** tab of the web service, prefixed with `uv r
    ```
    (The superuser is for `/admin/`. Add other testers as members there.)
 3. **Meta app settings** (developers.facebook.com):
-   - Settings → Basic: Privacy Policy URL `https://mind.mllnnl.com/privacy/`, Terms URL `/terms/`,
-     User data deletion → Data deletion callback URL `https://mind.mllnnl.com/meta/data-deletion/`.
-   - Facebook Login for Business → Settings: Deauthorize callback `https://mind.mllnnl.com/meta/deauthorize/`.
-   - Webhooks → **Page**: callback `https://mind.mllnnl.com/meta/webhook/`, verify token from A5,
+   - Settings → Basic: Privacy Policy URL `https://mind.mlln.nl/privacy/`, Terms URL `/terms/`,
+     User data deletion → Data deletion callback URL `https://mind.mlln.nl/meta/data-deletion/`.
+   - Facebook Login for Business → Settings: Deauthorize callback `https://mind.mlln.nl/meta/deauthorize/`.
+   - Webhooks → **Page**: callback `https://mind.mlln.nl/meta/webhook/`, verify token from A5,
      subscribe to the `feed` field. Webhooks → **Instagram**: same callback and token, subscribe to `comments`.
 4. **Connect the mllnnl Page.** In the app: mllnnl (test) → Rules and settings → **Connect Pages**. It lists
    what the system user can see; tick the mllnnl Page (it brings @mllnnl with it) and click Connect.

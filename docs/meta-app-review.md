@@ -19,13 +19,14 @@ Status: updated December 8, 2026. Nothing has been submitted.
 
 Priority order. The first two unblock Meta.
 
-1. [ ] **Policy pages live at mind.mllnnl.com**: `/privacy/`, `/terms/`, `/data-deletion/`. Built and in the repo.
-   Needs: Render deploy, DNS for `mind.mllnnl.com`, and legal sign-off so the "Draft for legal review"
+1. [ ] **Policy pages live at mind.mlln.nl**: `/privacy/`, `/terms/`, `/data-deletion/`. Deployed Dec 8 and
+   reachable at `https://mllnnl-mind-02a0.onrender.com` meanwhile. Needs: DNS for `mind.mlln.nl` (CNAME `mind`
+   → `mllnnl-mind-02a0.onrender.com` at iwantmyname, plus the custom domain in Render), and legal sign-off so the "Draft for legal review"
    banner can be switched off (`POLICY_DRAFT=false`). Then enter in App settings → Basic:
-   - Privacy Policy URL `https://mind.mllnnl.com/privacy/`
-   - Terms of Service URL `https://mind.mllnnl.com/terms/`
-   - Data deletion callback `https://mind.mllnnl.com/meta/data-deletion/`
-   - Deauthorize callback `https://mind.mllnnl.com/meta/deauthorize/`
+   - Privacy Policy URL `https://mind.mlln.nl/privacy/`
+   - Terms of Service URL `https://mind.mlln.nl/terms/`
+   - Data deletion callback `https://mind.mlln.nl/meta/data-deletion/`
+   - Deauthorize callback `https://mind.mlln.nl/meta/deauthorize/`
 2. [ ] **Connect flow**: built. Rules and settings → *Connect Pages* lists the Pages and Instagram accounts the
    system user can see; an admin picks which to connect, then turns on live comments. This is the screen
    the `pages_show_list`, `business_management` and `pages_manage_metadata` screencasts show.
@@ -39,7 +40,7 @@ Priority order. The first two unblock Meta.
    test ad on the Page for screencast 5.
 5. [ ] **App icon**, 1024×1024, category "Business and pages". Needs a design from mllnnl.
 6. [ ] **Webhooks**: in the app dashboard, Page → `feed`, Instagram → `comments`, callback
-   `https://mind.mllnnl.com/meta/webhook/` with `META_WEBHOOK_VERIFY_TOKEN`. Needs item 1 deployed.
+   `https://mind.mlln.nl/meta/webhook/` with `META_WEBHOOK_VERIFY_TOKEN`. Needs item 1 deployed.
 7. [ ] **Screencasts** (section 4), on the mllnnl Page and @mllnnl.
 8. [ ] Check in the App Dashboard whether Access Verification is still listed as required for the Tech
    Provider app, and complete it if so.

@@ -32,11 +32,11 @@ envVarGroups:
       - key: EMAIL_BACKEND
         value: django.core.mail.backends.smtp.EmailBackend
       - key: ALLOWED_HOSTS
-        value: mind.mllnnl.com
+        value: mind.mlln.nl
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://mind.mllnnl.com
+        value: https://mind.mlln.nl
       - key: PUBLIC_BASE_URL
-        value: https://mind.mllnnl.com
+        value: https://mind.mlln.nl
       # Secrets are added by hand on the group's page in the Render dashboard, never here:
       # TOKEN_ENCRYPTION_KEYS, META_APP_SECRET, META_SYSTEM_USER_TOKEN, META_WEBHOOK_VERIFY_TOKEN,
       # ANTHROPIC_API_KEY, EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD.

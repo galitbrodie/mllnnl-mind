@@ -18,14 +18,15 @@ Updated December 8, 2026.
 | 0 | Meta app, data model, Meta callbacks, policy pages | **Done.** App *mllnnl mind* (`1486100836809972`) created, verified, permissions added, system user and token ready. |
 | 1 | Webhooks, AI sorting and drafts, approval queue, client workspaces | **Built and tested** (fake Meta and AI). |
 | 2 | Plain-English rules, hide with approval, escalation emails and reminders | **Built and tested.** |
-| Go-live prep | Two live switches, preflight, runbook, connect screen, permission check | **Built.** Not deployed. |
+| Go-live prep | Two live switches, preflight, runbook, connect screen, permission check | **Built.** Web service and database on Render; live actions off. |
 | App Review | Policy pages live, test calls, icon, screencasts | **In progress**: see `meta-app-review.md` section 2. |
 | 3 | DMs (Instagram and Messenger) | Not started. Separate App Review. |
 | 4 | TikTok | Not started. |
 | Later | Reporting, self-serve sign-up, Stripe billing | Designed for, not built. |
 
 ## Next
-1. Deploy to Render at mind.mllnnl.com so the policy pages are reachable (weekend or weekday after 6 pm ET).
+1. ~~Deploy to Render~~ Done Dec 8: live at https://mllnnl-mind-02a0.onrender.com. Point `mind.mlln.nl` at it
+   (CNAME at iwantmyname + custom domain in Render).
 2. Run `meta_permission_check`; assign an ad account to the system user for `ads_read`.
 3. Connect the mllnnl Page in the app, turn on live comments for `mllnnl-test` only, run the test script in
    `test-go-live.md`.
