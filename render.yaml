@@ -1,0 +1,52 @@
+# Render blueprint. Not applied yet: nothing is deployed without Galit's go-ahead,
+# and never before 6:00 pm ET on a weekday.
+# autoDeploy is off on purpose: pushing code never puts it live. Deploys are manual.
+
+databases:
+  - name: mllnnl-comments-db
+    plan: basic-256mb
+    databaseName: mllnnl_comments
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: mllnnl-comments
+    runtime: python
+    plan: starter
+    autoDeploy: false
+    buildCommand: pip install uv && uv sync --frozen --no-dev && uv run python manage.py collectstatic --noinput
+    preDeployCommand: uv run python manage.py migrate --noinput
+    startCommand: uv run gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mllnnl-comments-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: LIVE_ACTIONS_ENABLED
+        value: "false"
+      # Set these by hand in the Render dashboard. Never commit them.
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEYS
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
+      - key: COMMENTER_DATA_RETENTION_DAYS
+        sync: false

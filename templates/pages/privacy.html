@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Privacy policy · mllnnl Comments{% endblock %}
+{% block content %}
+<p class="draft"><strong>Draft for legal review.</strong> Not yet approved by mllnnl or its counsel. Remove this notice once signed off.</p>
+<h1>Privacy policy</h1>
+<p class="muted">Last updated {{ POLICY_UPDATED }}</p>
+
+<h2>Who we are</h2>
+<p>mllnnl Comments ("the tool") is operated by mllnnl, a brand studio based in New York. We run the tool on behalf of organizations that hire us to manage their social media accounts ("clients"). For the comments described below, our client is the account owner, and we act as their service provider.</p>
+
+<h2>What we collect</h2>
+<ul>
+  <li><strong>Comments on our clients' posts and ads</strong> on Facebook and Instagram: the comment text, when it was posted, the post it belongs to, and the public name and platform ID of the person who wrote it.</li>
+  <li><strong>Messages sent to our clients' accounts</strong>, once that feature is turned on: the same kinds of information.</li>
+  <li><strong>Account information for the people who use the tool</strong>: name, work email, and a record of what they review and approve.</li>
+  <li><strong>Access tokens</strong> that Meta gives us so we can act for our clients' accounts. These are stored encrypted.</li>
+</ul>
+<p>We do not collect passwords for Facebook or Instagram, and we do not access anything beyond the accounts our clients have authorized.</p>
+
+<h2>How we use it</h2>
+<ul>
+  <li>To show comments to our clients' teams and to mllnnl staff so they can decide how to respond.</li>
+  <li>To suggest a category for each comment (for example, a question, spam, or something that needs a senior person's attention) and to draft a possible reply. A person reviews every suggestion before anything is posted or hidden.</li>
+  <li>To keep a record of what was done, by whom, and when, so our clients can account for their public responses.</li>
+</ul>
+<p>We assess each comment on its own. We do not build profiles of individual commenters, track people across our clients' accounts, sell data, use it for advertising, or use it to train AI models.</p>
+
+<h2>Service providers</h2>
+<p>We use a small number of providers to run the tool: Render (hosting and database, United States), Anthropic (AI suggestions and drafts, processed through its commercial API, which does not use our data to train its models), and an email delivery provider for notifications. Each one handles data only to provide its service to us.</p>
+
+<h2>How long we keep it</h2>
+<p>When a person deletes their comment on Facebook or Instagram, we remove its text and the author's name and ID from the tool. Otherwise we remove them {{ RETENTION_DAYS }} days after the comment was posted. We keep a record of our own actions, such as the reply we posted and who approved it, because our clients need it for their records. That record does not include the commenter's text or identity once they have been removed.</p>
+
+<h2>Your choices</h2>
+<p>You can ask us to delete information about you at any time by emailing <a href="mailto:{{ PRIVACY_CONTACT_EMAIL }}">{{ PRIVACY_CONTACT_EMAIL }}</a>. Tell us the account and, if possible, a link to your comment. You can also see our <a href="/data-deletion/">data deletion instructions</a>. Depending on where you live, you may have further rights to access or correct your information; contact us and we will help.</p>
+
+<h2>Security</h2>
+<p>Access tokens are encrypted at rest. Only authorized mllnnl staff and members of a client's own team can see that client's data. All traffic uses HTTPS.</p>
+
+<h2>Changes</h2>
+<p>If we change this policy we will update the date at the top of this page.</p>
+
+<h2>Contact</h2>
+<p>mllnnl, New York, NY. <a href="mailto:{{ PRIVACY_CONTACT_EMAIL }}">{{ PRIVACY_CONTACT_EMAIL }}</a></p>
+{% endblock %}
