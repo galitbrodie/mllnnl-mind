@@ -361,3 +361,13 @@ def test_policy_draft_banner_switch(client, settings, db):
     for url in ("/privacy/", "/terms/", "/data-deletion/"):
         r = client.get(url)
         assert r.status_code == 200 and "Draft for legal review" not in r.content.decode() and "mllnnl mind" in r.content.decode()
+
+
+def test_tokens_never_reach_logs(caplog):
+    import logging
+    from core.logredact import RedactSecrets, redact
+    assert "EAAsecret" not in redact("GET https://graph.facebook.com/v24.0/me?access_token=EAAsecret&appsecret_proof=abc123 200")
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+    rec = logging.LogRecord("x", logging.INFO, __file__, 1, "url %s", ("https://x/?access_token=EAAsecret",), None)
+    RedactSecrets().filter(rec)
+    assert "EAAsecret" not in rec.getMessage() and "[redacted]" in rec.getMessage()
