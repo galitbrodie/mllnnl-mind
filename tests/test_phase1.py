@@ -27,6 +27,7 @@ def base_settings(settings):
     settings.LIVE_ACTIONS_ENABLED = False
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.OPS_EMAILS = ["ops@mllnnl.test"]
+    settings.LIVE_WORKSPACES = []
     settings.STORAGES = {**settings.STORAGES, "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
 
@@ -93,7 +94,7 @@ def make_comment(ws, text="When does registration open?", ext="C1"):
 class FakeGraph:
     calls = []
 
-    def __init__(self, token):
+    def __init__(self, token, workspace=None):
         self.token = token
 
     def fb_reply(self, cid, msg):
@@ -260,6 +261,7 @@ def test_graph_write_guard(settings):
 def test_live_on_posts_reply(ws, people, monkeypatch, settings):
     action = _approved_reply(ws, people, monkeypatch)
     settings.LIVE_ACTIONS_ENABLED = True
+    settings.LIVE_WORKSPACES = ["bri-10day"]
     FakeGraph.calls = []
     pipeline.execute_action(action, client_factory=FakeGraph)
     action.refresh_from_db()
@@ -267,8 +269,10 @@ def test_live_on_posts_reply(ws, people, monkeypatch, settings):
     assert FakeGraph.calls == [("fb_reply", "C1", action.final_text)]
 
 
-def test_expired_token_marks_connection_and_emails(ws, people, monkeypatch):
+def test_expired_token_marks_connection_and_emails(ws, people, monkeypatch, settings):
     action = _approved_reply(ws, people, monkeypatch)
+    settings.LIVE_ACTIONS_ENABLED = True
+    settings.LIVE_WORKSPACES = ["bri-10day"]
 
     class Expired(FakeGraph):
         def fb_reply(self, cid, msg):
@@ -285,7 +289,7 @@ def test_check_connections_flags_expiring(ws, people):
     soon = int((timezone.now() + timedelta(days=3)).timestamp())
 
     class Debug:
-        def __init__(self, token):
+        def __init__(self, token, workspace=None):
             pass
 
         def debug_token(self, app_token):

@@ -5,7 +5,7 @@ from meta.graph import GraphClient, LiveActionsDisabled
 
 
 class Command(BaseCommand):
-    help = "Subscribe a workspace's Facebook Pages to webhooks. Requires LIVE_ACTIONS_ENABLED."
+    help = "Subscribe a workspace's Facebook Pages to webhooks. Requires LIVE_ACTIONS_ENABLED and the workspace in LIVE_WORKSPACES."
 
     def add_arguments(self, parser):
         parser.add_argument("--workspace", required=True)
@@ -16,7 +16,7 @@ class Command(BaseCommand):
             raise CommandError(f"No workspace '{workspace}'")
         for asset in Asset.objects.filter(workspace=ws, kind=AssetKind.FACEBOOK_PAGE, is_active=True):
             try:
-                GraphClient(asset.access_token).subscribe_page(asset.external_id)
+                GraphClient(asset.access_token, workspace=ws.slug).subscribe_page(asset.external_id)
             except LiveActionsDisabled as exc:
                 raise CommandError(str(exc))
             asset.webhooks_subscribed = True

@@ -63,4 +63,7 @@ contacts, reminder timing), a rule tester that runs a sample comment without sav
 citations on every AI decision, "I've got this" and reassign on escalations, and reminder emails while one is open.
 Auto-approve can only ever hide spam or scams at 90%+ confidence; replies and escalations always need a person.
 
+Ready for a test go-live on mllnnl's own accounts: see `docs/test-go-live.md`. Live sends need both
+`LIVE_ACTIONS_ENABLED=true` and the workspace in `LIVE_WORKSPACES`; `manage.py preflight` checks readiness.
+
 Not yet built: polling for ad comments that webhooks miss (needs the real app to test), DMs (Phase 3), TikTok (Phase 4).

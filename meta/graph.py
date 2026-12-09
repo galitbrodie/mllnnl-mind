@@ -31,8 +31,9 @@ class GraphError(Exception):
 
 
 class GraphClient:
-    def __init__(self, access_token: str, *, http: httpx.Client | None = None):
+    def __init__(self, access_token: str, *, http: httpx.Client | None = None, workspace: str | None = None):
         self.token = access_token
+        self.workspace = workspace  # slug; writes are allowed only for slugs in LIVE_WORKSPACES
         self.base = f"https://graph.facebook.com/{settings.META_GRAPH_VERSION}"
         self.http = http or httpx.Client(timeout=20)
 
@@ -63,6 +64,8 @@ class GraphClient:
     def _write(self, path: str, **data) -> dict:
         if not settings.LIVE_ACTIONS_ENABLED:
             raise LiveActionsDisabled(f"Blocked write to {path}: LIVE_ACTIONS_ENABLED is off")
+        if not self.workspace or self.workspace not in settings.LIVE_WORKSPACES:
+            raise LiveActionsDisabled(f"Blocked write to {path}: workspace '{self.workspace}' is not in LIVE_WORKSPACES")
         return self._handle(self.http.post(f"{self.base}/{path.lstrip('/')}", data=self._params(data)))
 
     # --- reads ------------------------------------------------------------------

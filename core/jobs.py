@@ -52,7 +52,7 @@ def triage_pending(limit=25) -> int:
 def execute_approved(limit=50) -> int:
     n = 0
     for action in (Action.objects.filter(status=ActionStatus.APPROVED)
-                   .filter(Q(error="") | Q(error="Waiting: live actions are off"))
+                   .filter(Q(error="") | Q(error__startswith="Waiting:"))
                    .select_related("comment", "comment__post", "comment__post__asset")[:limit]):
         before = action.status
         pipeline.execute_action(action)

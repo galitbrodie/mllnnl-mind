@@ -182,3 +182,63 @@ def test_no_reminder_when_resolved_or_off(ws, people, monkeypatch):
     s.save()
     pipeline.resolve_escalation(Escalation.objects.get(), people.senior, "Handled with client")
     assert jobs.remind_escalations() == 0
+
+
+# --- Live allowlist --------------------------------------------------------------
+
+def test_live_on_but_workspace_not_allowlisted_waits(ws, people, monkeypatch, settings):
+    from tests.test_phase1 import FakeGraph, _approved_reply
+    action = _approved_reply(ws, people, monkeypatch)
+    settings.LIVE_ACTIONS_ENABLED = True
+    settings.LIVE_WORKSPACES = ["mllnnl-test"]
+    FakeGraph.calls = []
+    pipeline.execute_action(action, client_factory=FakeGraph)
+    action.refresh_from_db()
+    assert action.status == ActionStatus.APPROVED and FakeGraph.calls == []
+    assert action.error == "Waiting: live actions are off for this workspace"
+
+
+def test_graph_client_refuses_unlisted_workspace(settings):
+    from meta.graph import GraphClient, LiveActionsDisabled
+    settings.LIVE_ACTIONS_ENABLED = True
+    settings.LIVE_WORKSPACES = ["mllnnl-test"]
+    with pytest.raises(LiveActionsDisabled):
+        GraphClient("tok", workspace="bri-10day").fb_reply("C1", "hi")
+    with pytest.raises(LiveActionsDisabled):
+        GraphClient("tok").fb_reply("C1", "hi")
+
+
+def test_setup_workspace_command(db):
+    from django.core.management import call_command
+    call_command("setup_workspace", "--slug", "mllnnl-test", "--name", "mllnnl (test)",
+                 "--admin", "galit", "--admin-email", "g@mllnnl.test")
+    call_command("setup_workspace", "--slug", "mllnnl-test", "--name", "mllnnl (test)",
+                 "--admin", "galit", "--admin-email", "g@mllnnl.test")  # idempotent
+    m = Membership.objects.get(workspace__slug="mllnnl-test")
+    assert m.role == Role.ADMIN and m.receives_escalations and not m.user.has_usable_password()
+    assert EscalationTopic.objects.filter(workspace__isnull=True).count() == 6
+
+
+# --- Preflight -------------------------------------------------------------------
+
+def test_deploy_window():
+    from datetime import datetime
+    from core.management.commands.preflight import ET, in_deploy_window
+    assert not in_deploy_window(datetime(2026, 12, 8, 17, 59, tzinfo=ET))  # Tue 5:59 pm
+    assert in_deploy_window(datetime(2026, 12, 8, 18, 0, tzinfo=ET))       # Tue 6:00 pm
+    assert not in_deploy_window(datetime(2026, 12, 9, 1, 0, tzinfo=ET))    # Wed 1 am
+    assert in_deploy_window(datetime(2026, 12, 12, 10, 0, tzinfo=ET))      # Sat morning
+
+
+def test_preflight_fails_without_connection(db, settings):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+    from io import StringIO
+    call_command("setup_workspace", "--slug", "mllnnl-test", "--name", "mllnnl (test)",
+                 "--admin", "galit", "--admin-email", "g@mllnnl.test")
+    out = StringIO()
+    with pytest.raises(CommandError):
+        call_command("preflight", "--workspace", "mllnnl-test", "--urgent-fix", stdout=out)
+    text = out.getvalue()
+    assert "FAIL  Meta connection is active" in text and "PASS  Escalation contact" in text
+    assert not Action.objects.exists()  # changes nothing

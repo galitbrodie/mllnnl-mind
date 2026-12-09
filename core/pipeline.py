@@ -7,6 +7,7 @@ auto-approve, which is empty by default).
 
 import logging
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
@@ -205,6 +206,10 @@ def resolve_escalation(esc: Escalation, user, note: str) -> Escalation:
 # --- Platform execution ---------------------------------------------------------
 
 
+WAITING_GLOBAL = "Waiting: live actions are off"
+WAITING_WORKSPACE = "Waiting: live actions are off for this workspace"
+
+
 def execute_action(action: Action, client_factory=GraphClient) -> Action:
     """Send an approved action to Meta. Blocked while LIVE_ACTIONS_ENABLED is off."""
     if action.status != ActionStatus.APPROVED or action.type == ActionType.SKIP:
@@ -212,7 +217,13 @@ def execute_action(action: Action, client_factory=GraphClient) -> Action:
     comment = action.comment
     asset = comment.post.asset
     ws = asset.workspace
-    client = client_factory(asset.access_token or asset.connection.access_token)
+    if not settings.LIVE_ACTIONS_ENABLED or ws.slug not in settings.LIVE_WORKSPACES:
+        waiting = WAITING_GLOBAL if not settings.LIVE_ACTIONS_ENABLED else WAITING_WORKSPACE
+        if action.error != waiting:
+            action.error = waiting
+            action.save(update_fields=["error"])
+        return action
+    client = client_factory(asset.access_token or asset.connection.access_token, workspace=ws.slug)
     is_ig = asset.kind == AssetKind.INSTAGRAM_ACCOUNT
 
     try:
@@ -224,9 +235,9 @@ def execute_action(action: Action, client_factory=GraphClient) -> Action:
             result = fn(comment.external_id, action.type == ActionType.HIDE)
         else:
             return action
-    except LiveActionsDisabled:
-        if action.error != "Waiting: live actions are off":
-            action.error = "Waiting: live actions are off"
+    except LiveActionsDisabled:  # second line of defence inside the Graph client
+        if action.error != WAITING_GLOBAL:
+            action.error = WAITING_GLOBAL
             action.save(update_fields=["error"])
         return action
     except GraphError as exc:

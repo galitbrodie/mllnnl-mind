@@ -59,6 +59,9 @@ META_GRAPH_VERSION = env("META_GRAPH_VERSION", "v24.0")
 # Master switch. Until this is true the app never calls Meta to post, hide or
 # subscribe anything, whatever else is configured. Galit flips it, not code.
 LIVE_ACTIONS_ENABLED = env_bool("LIVE_ACTIONS_ENABLED", False)
+# Second switch: even with live actions on, only these workspace slugs may post, hide or subscribe.
+# Comma-separated, e.g. "mllnnl-test". Empty = none. Add a client only after Galit's go-ahead.
+LIVE_WORKSPACES = [s.strip() for s in env("LIVE_WORKSPACES", "").split(",") if s.strip()]
 
 # --- AI ---------------------------------------------------------------------
 # Credentials: ANTHROPIC_API_KEY in the environment (never in this file).

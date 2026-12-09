@@ -19,6 +19,9 @@ envVarGroups:
         value: "false"
       - key: LIVE_ACTIONS_ENABLED
         value: "false"
+      # Workspaces allowed to post/hide when live is on. Set "mllnnl-test" by hand at go-live.
+      - key: LIVE_WORKSPACES
+        sync: false
       - key: AI_MODEL
         value: claude-opus-5-5
       - key: AI_EFFORT
