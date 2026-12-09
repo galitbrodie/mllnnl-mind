@@ -1,0 +1,37 @@
+import logging
+import time
+
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from core import jobs
+
+log = logging.getLogger(__name__)
+
+
+class Command(BaseCommand):
+    help = "Background worker: triage new comments, send approved actions, check connections."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--once", action="store_true", help="Run one pass and exit")
+        parser.add_argument("--interval", type=int, default=10, help="Seconds between passes")
+
+    def handle(self, *args, once=False, interval=10, **opts):
+        last_daily = None
+        while True:
+            started = timezone.now()
+            counts = {
+                "webhooks_retried": jobs.retry_failed_webhooks(),
+                "triaged": jobs.triage_pending(),
+                "executed": jobs.execute_approved(),
+            }
+            if last_daily is None or (started - last_daily).total_seconds() > 6 * 3600:
+                counts["connection_problems"] = jobs.check_connections()
+                counts["redacted"] = jobs.apply_retention()
+                last_daily = started
+            if any(counts.values()):
+                log.info("worker pass: %s", counts)
+            if once:
+                self.stdout.write(str(counts))
+                return
+            time.sleep(interval)

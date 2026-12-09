@@ -1,0 +1,222 @@
+"""What happens to a comment: triage -> pending action -> human decision -> platform.
+
+Nothing reaches Facebook or Instagram except through `execute_action`, and only
+for actions a person approved (or a category the workspace explicitly set to
+auto-approve, which is empty by default).
+"""
+
+import logging
+
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.utils import timezone
+
+from meta.graph import GraphClient, GraphError, LiveActionsDisabled
+
+from . import ai, notify
+from .models import (
+    Action, ActionStatus, ActionType, AssetKind, Comment, CommentState, ConnectionStatus, Decision, Draft,
+    Escalation, ExampleReply, Membership, Triage, audit,
+)
+
+log = logging.getLogger(__name__)
+
+
+def needs_triage(comment: Comment) -> bool:
+    return (
+        not comment.is_from_brand
+        and comment.state == CommentState.VISIBLE
+        and comment.redacted_at is None
+        and bool(comment.text.strip())
+        and not comment.triages.exists()
+    )
+
+
+@transaction.atomic
+def triage_comment(comment: Comment) -> Triage | None:
+    if not needs_triage(comment):
+        return None
+    ws = comment.post.asset.workspace
+    result = ai.triage(comment)
+
+    t = Triage.objects.create(
+        comment=comment, decision=result.decision, category=result.category, confidence=result.confidence,
+        rationale=result.rationale, model=result.model, prompt_version=ai.PROMPT_VERSION,
+    )
+    if result.language in ("en", "he"):
+        comment.language = result.language
+        comment.save(update_fields=["language"])
+    audit("ai.triaged", workspace=ws, actor_label="ai", obj=comment, decision=t.decision,
+          category=t.category, confidence=t.confidence, model=t.model)
+
+    if t.decision == Decision.REPLY and result.reply_draft:
+        draft = Draft.objects.create(comment=comment, triage=t, text=result.reply_draft,
+                                     language=result.language, model=result.model)
+        action = Action.objects.create(comment=comment, type=ActionType.REPLY, draft=draft)
+        audit("ai.drafted", workspace=ws, actor_label="ai", obj=action, draft=draft.text)
+        _maybe_auto_approve(action, t)
+    elif t.decision == Decision.HIDE:
+        action = Action.objects.create(comment=comment, type=ActionType.HIDE)
+        _maybe_auto_approve(action, t)
+    elif t.decision == Decision.ESCALATE:
+        recipients = Membership.objects.filter(workspace=ws, receives_escalations=True).select_related("user")
+        first = recipients.first()
+        esc = Escalation.objects.create(
+            comment=comment, reason=(result.escalation_reason or t.category or "Needs review")[:200],
+            assignee=first.user if first else None,
+        )
+        audit("escalation.created", workspace=ws, actor_label="ai", obj=esc, reason=esc.reason)
+        transaction.on_commit(lambda: _notify_escalation(esc.pk))
+    return t
+
+
+def _notify_escalation(esc_pk: int) -> None:
+    esc = Escalation.objects.get(pk=esc_pk)
+    try:
+        notify.escalation_created(esc)
+        esc.notified_at = timezone.now()
+        esc.save(update_fields=["notified_at"])
+    except Exception:
+        log.exception("Escalation email failed for %s", esc_pk)
+
+
+def _maybe_auto_approve(action: Action, t: Triage) -> None:
+    ws_settings = getattr(action.comment.post.asset.workspace, "settings", None)
+    allowed = set(ws_settings.auto_approve_categories) if ws_settings else set()
+    if t.category and t.category in allowed and t.confidence >= ai.ESCALATE_BELOW:
+        action.status = ActionStatus.APPROVED
+        action.auto_approved = True
+        action.approved_at = timezone.now()
+        action.final_text = action.draft.text if action.draft else ""
+        action.save()
+        audit("action.auto_approved", workspace=action.comment.post.asset.workspace, actor_label="system",
+              obj=action, category=t.category)
+
+
+# --- Human decisions --------------------------------------------------------
+
+
+def _require_approver(user, workspace) -> Membership:
+    m = Membership.objects.filter(workspace=workspace, user=user).first()
+    if not user.is_superuser and not (m and m.can_approve):
+        raise PermissionDenied("You can't approve actions in this workspace.")
+    return m
+
+
+@transaction.atomic
+def approve(action: Action, user, final_text: str = "") -> Action:
+    ws = action.comment.post.asset.workspace
+    _require_approver(user, ws)
+    if action.status != ActionStatus.PENDING:
+        raise ValueError(f"Action is {action.status}, not pending")
+    if action.type == ActionType.REPLY:
+        final_text = (final_text or (action.draft.text if action.draft else "")).strip()
+        if not final_text:
+            raise ValueError("A reply can't be empty")
+        action.final_text = final_text
+    action.status = ActionStatus.APPROVED
+    action.approved_by = user
+    action.approved_at = timezone.now()
+    action.save()
+    audit("action.approved", workspace=ws, actor=user, obj=action, type=action.type,
+          draft=action.draft.text if action.draft else "", final_text=action.final_text,
+          edited=action.was_edited)
+    if action.type == ActionType.REPLY:
+        # Approved replies become examples for future drafts.
+        ExampleReply.objects.create(workspace=ws, comment_text=action.comment.text, reply_text=action.final_text,
+                                    language=action.comment.language, source="approved_in_app")
+    return action
+
+
+@transaction.atomic
+def reject(action: Action, user, note: str = "") -> Action:
+    ws = action.comment.post.asset.workspace
+    _require_approver(user, ws)
+    action.status = ActionStatus.REJECTED
+    action.save()
+    audit("action.rejected", workspace=ws, actor=user, obj=action, note=note)
+    return action
+
+
+@transaction.atomic
+def create_manual_action(comment: Comment, user, type_: str, text: str = "") -> Action:
+    """A person writes a reply or asks to hide on a comment the AI didn't suggest it for."""
+    ws = comment.post.asset.workspace
+    m = Membership.objects.filter(workspace=ws, user=user).first()
+    if not user.is_superuser and not (m and m.role != "viewer"):
+        raise PermissionDenied("Viewers can't propose actions.")
+    draft = Draft.objects.create(comment=comment, text=text, model="human") if type_ == ActionType.REPLY else None
+    action = Action.objects.create(comment=comment, type=type_, draft=draft)
+    audit("action.proposed", workspace=ws, actor=user, obj=action, type=type_, text=text)
+    return action
+
+
+@transaction.atomic
+def resolve_escalation(esc: Escalation, user, note: str) -> Escalation:
+    ws = esc.comment.post.asset.workspace
+    _require_approver(user, ws)
+    esc.status = "resolved"
+    esc.resolved_by = user
+    esc.resolved_at = timezone.now()
+    esc.resolution_note = note
+    esc.save()
+    audit("escalation.resolved", workspace=ws, actor=user, obj=esc, note=note)
+    return esc
+
+
+# --- Platform execution ---------------------------------------------------------
+
+
+def execute_action(action: Action, client_factory=GraphClient) -> Action:
+    """Send an approved action to Meta. Blocked while LIVE_ACTIONS_ENABLED is off."""
+    if action.status != ActionStatus.APPROVED or action.type == ActionType.SKIP:
+        return action
+    comment = action.comment
+    asset = comment.post.asset
+    ws = asset.workspace
+    client = client_factory(asset.access_token or asset.connection.access_token)
+    is_ig = asset.kind == AssetKind.INSTAGRAM_ACCOUNT
+
+    try:
+        if action.type == ActionType.REPLY:
+            fn = client.ig_reply if is_ig else client.fb_reply
+            result = fn(comment.external_id, action.final_text)
+        elif action.type in (ActionType.HIDE, ActionType.UNHIDE):
+            fn = client.ig_set_hidden if is_ig else client.fb_set_hidden
+            result = fn(comment.external_id, action.type == ActionType.HIDE)
+        else:
+            return action
+    except LiveActionsDisabled:
+        if action.error != "Waiting: live actions are off":
+            action.error = "Waiting: live actions are off"
+            action.save(update_fields=["error"])
+        return action
+    except GraphError as exc:
+        action.error = str(exc)[:2000]
+        if exc.token_invalid:
+            conn = asset.connection
+            conn.status = ConnectionStatus.EXPIRED
+            conn.last_error = str(exc)[:2000]
+            conn.save(update_fields=["status", "last_error"])
+            notify.connection_problem(conn, str(exc))
+            action.save(update_fields=["error"])  # stays approved; retried after reconnect
+        else:
+            action.status = ActionStatus.FAILED
+            action.save(update_fields=["status", "error"])
+        audit("action.failed", workspace=ws, actor_label="system", obj=action, error=action.error)
+        return action
+
+    action.status = ActionStatus.POSTED
+    action.executed_at = timezone.now()
+    action.platform_result_id = str(result.get("id", "")) if isinstance(result, dict) else ""
+    action.error = ""
+    action.save()
+    if action.type == ActionType.HIDE:
+        comment.state = CommentState.HIDDEN
+        comment.save(update_fields=["state"])
+    elif action.type == ActionType.UNHIDE:
+        comment.state = CommentState.VISIBLE
+        comment.save(update_fields=["state"])
+    audit("action.executed", workspace=ws, actor_label="system", obj=action, type=action.type,
+          platform_result_id=action.platform_result_id)
+    return action

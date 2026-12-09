@@ -1,0 +1,15 @@
+{% extends "app/base.html" %}
+{% block content %}
+<h1>Workspaces</h1>
+{% for conn in broken %}
+  <div class="card warn"><strong>{{ conn.workspace.name }}</strong>: {{ conn.get_platform_display }} connection is {{ conn.get_status_display|lower }}. {{ conn.last_error|truncatechars:160 }}</div>
+{% endfor %}
+{% for ws in workspaces %}
+  <a class="card row" href="{% url 'inbox' ws.slug %}" style="text-decoration:none;color:inherit">
+    <div><strong>{{ ws.name }}</strong><div class="muted">{{ ws.organization }}</div></div>
+    <div class="muted">{{ ws.pending }} to approve · {{ ws.open_escalations }} escalated</div>
+  </a>
+{% empty %}
+  <p class="muted">You're not a member of any workspace yet. Ask an admin to add you.</p>
+{% endfor %}
+{% endblock %}

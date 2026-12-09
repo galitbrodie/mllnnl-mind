@@ -29,7 +29,7 @@ _load_dotenv(BASE_DIR / ".env")
 
 
 def env(name: str, default: str | None = None, required: bool = False) -> str:
-    value = os.environ.get(name, default)
+    value = os.environ.get(name) or default  # a blank value counts as unset
     if required and not value:
         raise RuntimeError(f"Missing required environment variable: {name}")
     return value or ""
@@ -59,6 +59,23 @@ META_GRAPH_VERSION = env("META_GRAPH_VERSION", "v24.0")
 # Master switch. Until this is true the app never calls Meta to post, hide or
 # subscribe anything, whatever else is configured. Galit flips it, not code.
 LIVE_ACTIONS_ENABLED = env_bool("LIVE_ACTIONS_ENABLED", False)
+
+# --- AI ---------------------------------------------------------------------
+# Credentials: ANTHROPIC_API_KEY in the environment (never in this file).
+AI_MODEL = env("AI_MODEL", "claude-opus-5-5")
+AI_EFFORT = env("AI_EFFORT", "medium")
+
+# --- Email ------------------------------------------------------------------
+# Locally emails print to the console. On Render, set EMAIL_HOST etc. (e.g. Postmark SMTP).
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "mind@mllnnl.com")
+# mllnnl people who hear about broken connections for every client.
+OPS_EMAILS = [e for e in env("OPS_EMAILS", "").split(",") if e]
 
 # --- Token encryption -------------------------------------------------------
 # A Fernet key (base64, 32 bytes). Generate with:
@@ -144,7 +161,8 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LOGIN_URL = "/admin/login/"
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/w/"
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

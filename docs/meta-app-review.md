@@ -9,7 +9,7 @@ week 1 and build Phase 1 while it is pending.
 
 - [ ] Confirm mllnnl's business verification is current (Business Settings → Security Center).
 - [ ] Create the app at developers.facebook.com: type **Business**, owned by mllnnl's Business Manager.
-      Name suggestion: "mllnnl Comments". Contact email: the privacy address on the site.
+      Name suggestion: "mllnnl mind". Contact email: the privacy address on the site.
 - [ ] Add Galit and the developers as app **Developers** or **Admins** (App roles).
 - [ ] Add products: **Facebook Login for Business**, **Webhooks**, **Instagram** (Instagram API with Facebook Login).
 - [ ] App settings → Basic: set Privacy Policy URL `https://<domain>/privacy/`, Terms URL `https://<domain>/terms/`,

@@ -19,5 +19,7 @@ urlpatterns = [
     path("data-deletion/", page("data_deletion"), name="data_deletion_instructions"),
     path("healthz", health),
     path("meta/", include("meta.urls")),
+    path("w/", include("core.urls")),
+    path("accounts/", include("django.contrib.auth.urls")),
     path("admin/", admin.site.urls),
 ]

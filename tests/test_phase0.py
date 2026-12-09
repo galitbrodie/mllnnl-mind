@@ -73,7 +73,7 @@ def test_webhook_stores_signed_event(client):
 
 
 def test_webhook_removal_redacts_comment(client, comment):
-    payload = {"object": "page", "entry": [{"changes": [{"field": "feed", "value": {
+    payload = {"object": "page", "entry": [{"id": "p1", "changes": [{"field": "feed", "value": {
         "item": "comment", "verb": "remove", "comment_id": "c1"}}]}]}
     body = json.dumps(payload).encode()
     client.post("/meta/webhook/", body, content_type="application/json", HTTP_X_HUB_SIGNATURE_256=sign_body(body))

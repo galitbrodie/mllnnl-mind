@@ -11,8 +11,9 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from core.models import Comment, CommentState, DeletionRequest, audit
+from core.models import Comment, DeletionRequest, audit
 
+from .ingest import process_event
 from .models import WebhookEvent
 from .signing import parse_signed_request, verify_webhook_signature
 
@@ -44,26 +45,14 @@ def webhook(request):
     except json.JSONDecodeError:
         return HttpResponseBadRequest("Invalid JSON")
 
-    WebhookEvent.objects.create(object_type=str(payload.get("object", ""))[:50], payload=payload)
-    _apply_removals(payload)
-    # Triage and drafting happen in the background worker (Phase 1), never here:
-    # Meta expects a fast 200.
+    event = WebhookEvent.objects.create(object_type=str(payload.get("object", ""))[:50], payload=payload)
+    try:
+        process_event(event)
+    except Exception as exc:  # keep the raw event for replay; Meta still gets a 200
+        log.exception("Webhook processing failed")
+        WebhookEvent.objects.filter(pk=event.pk).update(error=str(exc)[:2000])
+    # Triage and drafting happen in the worker, never here: Meta expects a fast 200.
     return HttpResponse("ok")
-
-
-def _apply_removals(payload: dict) -> None:
-    """When a commenter deletes their comment, blank our copy right away."""
-    for entry in payload.get("entry", []):
-        for change in entry.get("changes", []):
-            value = change.get("value") or {}
-            if value.get("item") == "comment" and value.get("verb") == "remove":
-                comment_id = value.get("comment_id")
-                for c in Comment.objects.filter(external_id=comment_id):
-                    c.state = CommentState.DELETED
-                    c.redact_commenter_data()
-                    c.save()
-                    audit("comment.deleted_by_author", workspace=c.post.asset.workspace,
-                          actor_label="meta-webhook", obj=c)
 
 
 def _status_url(code: str) -> str:

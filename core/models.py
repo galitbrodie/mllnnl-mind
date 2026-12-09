@@ -175,6 +175,11 @@ class Comment(TimeStamped):
         unique_together = [("post", "external_id")]
         indexes = [models.Index(fields=["commented_at"])]
 
+    @property
+    def latest_triage(self):
+        triages = list(self.triages.all())  # uses prefetch when present
+        return max(triages, key=lambda t: t.created_at) if triages else None
+
     def redact_commenter_data(self):
         self.author_external_id = ""
         self.author_name = ""

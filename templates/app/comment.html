@@ -1,0 +1,90 @@
+{% extends "app/base.html" %}
+{% block title %}Comment · {{ ws.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'inbox' ws.slug %}">← {{ ws.name }}</a></p>
+
+<div class="card">
+  <div class="muted">{{ c.post.asset.get_kind_display }}{% if c.post.is_ad %} · Ad{% if c.post.campaign_name %} ({{ c.post.campaign_name }}){% endif %}{% endif %} · {{ c.get_state_display }} · {{ c.commented_at|date:"M j, Y g:i a" }}
+    {% if c.post.permalink %} · <a href="{{ c.post.permalink }}" target="_blank" rel="noopener">View post</a>{% endif %}</div>
+  {% if c.post.caption %}<div class="text muted" dir="auto" style="margin:8px 0">Post: {{ c.post.caption|truncatechars:300 }}</div>{% endif %}
+  {% if c.parent %}<div class="text muted" dir="auto">Replying to: {{ c.parent.text|default:"(removed)"|truncatechars:300 }}</div>{% endif %}
+  <h2 style="margin-top:10px">{{ c.author_name|default:"(removed)" }}</h2>
+  <div class="text" dir="auto" style="font-size:1.05rem">{{ c.text|default:"(text removed)" }}</div>
+</div>
+
+{% if triage %}
+<div class="card">
+  <div class="row"><strong>AI suggestion</strong><span class="tag t-{{ triage.decision }}">{{ triage.get_decision_display }}{% if triage.category %} · {{ triage.category }}{% endif %}</span></div>
+  <div class="muted">Confidence {{ triage.confidence|floatformat:2 }} · {{ triage.model }} · {{ triage.prompt_version }}</div>
+  <p class="text">{{ triage.rationale }}</p>
+</div>
+{% endif %}
+
+{% for esc in escalations %}
+<div class="card warn">
+  <div class="row"><strong>Escalated: {{ esc.reason }}</strong><span class="tag t-escalate">{{ esc.get_status_display }}</span></div>
+  <div class="muted">Assigned to {{ esc.assignee|default:"nobody yet" }}{% if esc.notified_at %} · emailed {{ esc.notified_at|date:"M j g:i a" }}{% endif %}</div>
+  {% if esc.status == 'resolved' %}
+    <p class="text">Resolved by {{ esc.resolved_by }} on {{ esc.resolved_at|date:"M j g:i a" }}: {{ esc.resolution_note }}</p>
+  {% elif can_approve %}
+    <form method="post" action="{% url 'escalation_resolve' ws.slug esc.pk %}">{% csrf_token %}
+      <label class="muted" for="note-{{ esc.pk }}">Decision and reason (goes in the log)</label>
+      <textarea id="note-{{ esc.pk }}" name="note" required placeholder="e.g. Leave it up, no reply. Or: reply drafted below."></textarea>
+      <div class="actions"><button>Resolve escalation</button></div>
+    </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% for a in actions %}
+<div class="card">
+  <div class="row"><strong>{{ a.get_type_display }}</strong><span class="tag">{{ a.get_status_display }}{% if a.auto_approved %} (auto){% endif %}</span></div>
+  {% if a.status == 'pending' %}
+    {% if can_approve %}
+      <form method="post" action="{% url 'action_approve' ws.slug a.pk %}">{% csrf_token %}
+        {% if a.type == 'reply' %}
+          <label class="muted" for="reply-{{ a.pk }}">Reply as {{ c.post.asset.name }} (edit before approving)</label>
+          <textarea id="reply-{{ a.pk }}" name="final_text" dir="auto">{{ a.draft.text }}</textarea>
+        {% else %}
+          <p>Approve to {{ a.get_type_display|lower }} this comment.</p>
+        {% endif %}
+        <div class="actions"><button class="primary">Approve</button></div>
+      </form>
+      <form method="post" action="{% url 'action_reject' ws.slug a.pk %}">{% csrf_token %}
+        <div class="actions"><button class="danger">Reject (do nothing)</button></div>
+      </form>
+    {% else %}
+      {% if a.draft %}<div class="text" dir="auto">{{ a.draft.text }}</div>{% endif %}
+      <p class="muted">Waiting for an approver.</p>
+    {% endif %}
+  {% else %}
+    {% if a.final_text %}<div class="text" dir="auto">{{ a.final_text }}</div>{% endif %}
+    <div class="muted">
+      {% if a.approved_by %}Approved by {{ a.approved_by }} {{ a.approved_at|date:"M j g:i a" }}{% endif %}
+      {% if a.was_edited %} · edited from the AI draft{% endif %}
+      {% if a.executed_at %} · sent {{ a.executed_at|date:"M j g:i a" }}{% endif %}
+      {% if a.error %} · {{ a.error }}{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if can_propose and c.redacted_at is None %}
+<details class="card">
+  <summary>Write a reply or hide this comment yourself</summary>
+  <form method="post" action="{% url 'action_propose' ws.slug c.pk %}">{% csrf_token %}
+    <p><label><input type="radio" name="type" value="reply" checked> Reply</label>
+       <label><input type="radio" name="type" value="hide"> Hide</label>
+       {% if c.state == 'hidden' %}<label><input type="radio" name="type" value="unhide"> Unhide</label>{% endif %}</p>
+    <textarea name="text" dir="auto" placeholder="Reply text (for replies)"></textarea>
+    <div class="actions"><button>Add to approval queue</button></div>
+  </form>
+</details>
+{% endif %}
+
+<h2>History</h2>
+<table>
+  <tr><th>When</th><th>What</th><th>Who</th></tr>
+  {% for e in events %}<tr><td>{{ e.at|date:"M j, g:i:s a" }}</td><td>{{ e.event }}</td><td>{{ e.actor.get_username|default:e.actor_label }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "app/base.html" %}
+{% block title %}{{ ws.name }} · mllnnl mind{% endblock %}
+{% block content %}
+<div class="row">
+  <div><h1>{{ ws.name }}</h1><div class="muted">{{ ws.organization }}</div></div>
+  <div class="muted">
+    {% for c in connections %}<span class="tag {% if c.status == 'active' %}t-reply{% else %}t-escalate{% endif %}">{{ c.get_platform_display }}: {{ c.get_status_display }}</span> {% endfor %}
+    {% if m.can_approve or user.is_superuser %} · <a href="{% url 'audit_export' ws.slug %}">Export log (CSV)</a>{% endif %}
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Inbox views">
+  {% for key, label in tabs.items %}<a href="?tab={{ key }}{% if platform %}&platform={{ platform }}{% endif %}{% if ads %}&ads=1{% endif %}" class="{% if key == tab %}on{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+<form method="get" class="muted" style="margin-bottom:8px">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <select name="platform" onchange="this.form.submit()" aria-label="Platform">
+    <option value="">All platforms</option>
+    <option value="fb_page" {% if platform == 'fb_page' %}selected{% endif %}>Facebook</option>
+    <option value="ig_account" {% if platform == 'ig_account' %}selected{% endif %}>Instagram</option>
+  </select>
+  <label><input type="checkbox" name="ads" value="1" {% if ads %}checked{% endif %} onchange="this.form.submit()"> Ads only</label>
+</form>
+
+{% for c in comments %}
+  {% with t=c.latest_triage %}
+  <a class="card" href="{% url 'comment' ws.slug c.pk %}" style="display:block;text-decoration:none;color:inherit">
+    <div class="row">
+      <div class="muted">{{ c.post.asset.get_kind_display }}{% if c.post.is_ad %} · Ad{% endif %} · {{ c.author_name|default:"(removed)" }} · {{ c.commented_at|date:"M j, g:i a" }}</div>
+      {% if t %}<span class="tag t-{{ t.decision }}">{{ t.get_decision_display }}{% if t.category %} · {{ t.category }}{% endif %}</span>{% else %}<span class="tag">Not triaged yet</span>{% endif %}
+    </div>
+    <div class="text" dir="auto" style="margin-top:6px">{{ c.text|default:"(text removed)"|truncatechars:280 }}</div>
+  </a>
+  {% endwith %}
+{% empty %}
+  <p class="muted">Nothing here.</p>
+{% endfor %}
+{% endblock %}

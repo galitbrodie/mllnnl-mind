@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}mllnnl mind{% endblock %}</title>
+  <style>
+    :root { --ink:#1b1b1b; --muted:#666; --line:#e3e3e0; --bg:#f7f7f4; --card:#fff;
+            --reply:#1f6f4a; --hide:#8a5a00; --esc:#a3271f; --leave:#555; --focus:#2457c5; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Hebrew", sans-serif; color:var(--ink); background:var(--bg); }
+    a { color:var(--focus); }
+    .top { display:flex; gap:16px; align-items:center; padding:12px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+    .top .brand { font-weight:650; color:var(--ink); text-decoration:none; }
+    .top .spacer { flex:1; }
+    .top form { margin:0; }
+    .wrap { max-width:1040px; margin:0 auto; padding:20px 24px 60px; }
+    h1 { font-size:1.4rem; margin:0 0 4px; }
+    h2 { font-size:1.05rem; margin:24px 0 8px; }
+    .muted { color:var(--muted); font-size:.88rem; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin:10px 0; }
+    .tabs { display:flex; gap:4px; flex-wrap:wrap; margin:16px 0 8px; }
+    .tabs a { padding:6px 12px; border-radius:6px; text-decoration:none; color:var(--ink); border:1px solid transparent; }
+    .tabs a.on { background:var(--card); border-color:var(--line); font-weight:600; }
+    .row { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; }
+    .tag { display:inline-block; font-size:.75rem; font-weight:600; padding:1px 8px; border-radius:999px; border:1px solid currentColor; white-space:nowrap; }
+    .t-reply { color:var(--reply); } .t-hide { color:var(--hide); } .t-escalate { color:var(--esc); } .t-leave { color:var(--leave); }
+    .text { white-space:pre-wrap; unicode-bidi:plaintext; }
+    textarea { width:100%; min-height:90px; font:inherit; padding:8px; border:1px solid var(--line); border-radius:6px; unicode-bidi:plaintext; }
+    input[type=text], select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }
+    button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); cursor:pointer; }
+    button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+    button.danger { color:var(--esc); }
+    button:focus-visible, a:focus-visible, textarea:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+    .msg { padding:10px 14px; border-radius:6px; margin:8px 0; background:#eef6ee; }
+    .msg.error { background:#fbeceb; }
+    .warn { border-left:4px solid var(--esc); }
+    table { border-collapse:collapse; width:100%; font-size:.88rem; }
+    td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .live-off { background:#fff8e1; border:1px solid #e3c35a; padding:6px 12px; border-radius:6px; font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="brand" href="{% url 'workspaces' %}">mllnnl mind</a>
+    {% if LIVE_ACTIONS_ENABLED %}<span class="tag t-escalate">LIVE</span>{% else %}<span class="live-off">Test mode: approved actions are not sent to Meta</span>{% endif %}
+    <span class="spacer"></span>
+    {% if user.is_authenticated %}
+      <span class="muted">{{ user.get_username }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+    {% endif %}
+  </div>
+  <div class="wrap">
+    {% for message in messages %}<div class="msg {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

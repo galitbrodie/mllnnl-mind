@@ -1,9 +1,10 @@
 [project]
-name = "mllnnl-comments"
+name = "mllnnl-mind"
 version = "0.1.0"
 description = "Comment triage and reply platform for mllnnl clients"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.18.0",
     "cryptography>=51.0.1",
     "dj-database-url>=3.1.2",
     "django>=5.2,<6",
