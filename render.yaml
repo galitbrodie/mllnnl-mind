@@ -6,6 +6,7 @@ databases:
     plan: basic-256mb
     databaseName: mllnnl_mind
     postgresMajorVersion: "17"
+    diskSizeGB: 1  # plenty for comments and the audit log; can grow later, never shrink
 
 envVarGroups:
   - name: mllnnl-mind-shared
