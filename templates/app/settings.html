@@ -1,0 +1,105 @@
+{% extends "app/base.html" %}
+{% block title %}Rules · {{ ws.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'inbox' ws.slug %}">← {{ ws.name }}</a></p>
+<h1>Rules and settings</h1>
+<p class="muted">Changes apply to the next comment the AI reviews. Every change is in the audit log.{% if not is_admin %} Only workspace admins can make changes.{% endif %}</p>
+
+<h2 id="rules">Rules</h2>
+<p class="muted">Write each rule the way you'd brief a new community manager. Rules shape the AI's decision and drafts, but they can never stop it escalating.</p>
+{% for r in rules %}
+<div class="card" {% if not r.is_active %}style="opacity:.6"{% endif %}>
+  {% if is_admin %}
+  <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}
+    <input type="hidden" name="op" value="edit">
+    <label class="muted" for="rule-{{ r.pk }}">{% if r.is_active %}Rule{% else %}Off{% endif %}</label>
+    <textarea id="rule-{{ r.pk }}" name="text" dir="auto" style="min-height:60px">{{ r.text }}</textarea>
+    <div class="actions"><button>Save</button></div>
+  </form>
+  <div class="actions">
+    {% if r.is_active %}
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="up"><button>Move up</button></form>
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="down"><button>Move down</button></form>
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="toggle"><button class="danger">Turn off</button></form>
+    {% else %}
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="toggle"><button>Turn on</button></form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="text" dir="auto">{{ r.text }}</div>{% if not r.is_active %}<div class="muted">Off</div>{% endif %}
+  {% endif %}
+</div>
+{% empty %}
+<p class="muted">No rules yet.</p>
+{% endfor %}
+{% if is_admin %}
+<form class="card" method="post" action="{% url 'rule_add' ws.slug %}">{% csrf_token %}
+  <label for="new-rule"><strong>Add a rule</strong></label>
+  <textarea id="new-rule" name="text" dir="auto" placeholder="e.g. Never discuss trip pricing or eligibility exceptions. Point people to the FAQ link instead."></textarea>
+  <div class="actions"><button class="primary">Add rule</button></div>
+</form>
+{% endif %}
+
+<h2 id="test">Try the rules on a sample comment</h2>
+<form class="card" method="post" action="{% url 'rule_test' ws.slug %}">{% csrf_token %}
+  <p class="muted">Nothing is saved, posted or hidden. Each test uses one AI call.</p>
+  <textarea name="text" dir="auto" placeholder="Paste a comment, in English or Hebrew" required>{{ test_text }}</textarea>
+  <p><select name="platform" aria-label="Platform"><option value="fb_page">Facebook</option><option value="ig_account">Instagram</option></select>
+     <label><input type="checkbox" name="is_ad" value="1"> On an ad</label></p>
+  <div class="actions"><button>Test</button></div>
+</form>
+{% if test_result %}
+<div class="card {% if test_result.decision == 'escalate' %}warn{% endif %}">
+  <div class="row"><strong>Result</strong><span class="tag t-{{ test_result.decision }}">{{ test_result.decision|capfirst }}{% if test_result.category %} · {{ test_result.category }}{% endif %}</span></div>
+  <div class="muted">Confidence {{ test_result.confidence|floatformat:2 }} · {{ test_result.model }}</div>
+  <p class="text">{{ test_result.rationale }}</p>
+  {% if test_result.escalation_reason %}<p><strong>Would escalate:</strong> {{ test_result.escalation_reason }}</p>{% endif %}
+  {% if test_result.reply_draft %}<p><strong>Draft reply:</strong></p><div class="text" dir="auto">{{ test_result.reply_draft }}</div>{% endif %}
+  {% if test_result.rules_applied %}<p class="muted">Rules applied:</p><ul>{% for r in test_result.rules_applied %}<li dir="auto">{{ r.text }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+
+<h2 id="topics">Always escalate</h2>
+<p class="muted">Comments on these topics always go to a named person, whatever the rules say.</p>
+<div class="card">
+  {% if global_topics %}<p class="muted">For every client:</p><ul>{% for t in global_topics %}<li>{{ t.name }}{% if t.description %}: {{ t.description }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <p class="muted">For {{ ws.name }}:</p>
+  <ul>
+  {% for t in topics %}
+    <li>{{ t.name }}{% if t.description %}: {{ t.description }}{% endif %}
+      {% if is_admin %}<form method="post" action="{% url 'topic_remove' ws.slug t.pk %}" style="display:inline">{% csrf_token %}<button class="danger" style="padding:2px 8px">Remove</button></form>{% endif %}</li>
+  {% empty %}<li class="muted">None yet.</li>{% endfor %}
+  </ul>
+  {% if is_admin %}
+  <form method="post" action="{% url 'topic_add' ws.slug %}">{% csrf_token %}
+    <input type="text" name="name" placeholder="Topic, e.g. Hostages" required aria-label="Topic">
+    <input type="text" name="description" placeholder="Optional detail" aria-label="Detail" style="width:50%">
+    <button>Add topic</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2 id="contacts">Escalation contacts</h2>
+<div class="card">
+  <table>
+    <tr><th>Person</th><th>Role</th><th>Gets escalation emails</th></tr>
+    {% for mem in members %}
+    <tr><td>{{ mem.user.get_full_name|default:mem.user.get_username }} <span class="muted">{{ mem.user.email }}</span></td>
+        <td>{{ mem.get_role_display }}</td>
+        <td>{% if is_admin %}<form method="post" action="{% url 'member_escalations' ws.slug mem.pk %}">{% csrf_token %}<button>{{ mem.receives_escalations|yesno:"Yes · turn off,No · turn on" }}</button></form>{% else %}{{ mem.receives_escalations|yesno:"Yes,No" }}{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% if not members %}<p class="muted">No members yet. Add them in the admin.</p>{% endif %}
+</div>
+
+<h2 id="settings">Reminders and auto-approve</h2>
+<form class="card" method="post" action="{% url 'settings_save' ws.slug %}">{% csrf_token %}
+  <p><label>Email escalation contacts again if an escalation is still open after
+     <input type="number" name="escalation_reminder_hours" value="{{ s.escalation_reminder_hours }}" min="0" max="168" style="width:5em" {% if not is_admin %}disabled{% endif %}> hours (0 = never)</label></p>
+  <p><strong>Auto-approve</strong> <span class="muted">Off by default. Can only ever hide comments the AI is at least 90% sure are spam or a scam. Replies and escalations always need a person.</span></p>
+  {% for cat in safe_categories %}
+    <label><input type="checkbox" name="auto_approve" value="{{ cat }}" {% if cat in s.auto_approve_categories %}checked{% endif %} {% if not is_admin %}disabled{% endif %}> Auto-hide {{ cat }}</label><br>
+  {% endfor %}
+  {% if is_admin %}<div class="actions"><button class="primary">Save settings</button></div>{% endif %}
+</form>
+{% endblock %}

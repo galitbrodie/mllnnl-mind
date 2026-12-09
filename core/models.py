@@ -79,7 +79,14 @@ class WorkspaceSettings(TimeStamped):
     # Categories that may skip human approval. Empty by default: everything needs a person.
     auto_approve_categories = models.JSONField(default=list, blank=True)
     ai_model = models.CharField(max_length=100, blank=True, help_text="Blank = platform default")
+    escalation_reminder_hours = models.PositiveIntegerField(
+        default=4, help_text="Email again if an escalation is still open after this many hours. 0 = never.")
     notes = models.TextField(blank=True)
+
+    @classmethod
+    def for_workspace(cls, workspace):
+        obj, _ = cls.objects.get_or_create(workspace=workspace, defaults={"languages": ["en", "he"]})
+        return obj
 
 
 # --- Connections --------------------------------------------------------------
@@ -268,6 +275,11 @@ class Escalation(TimeStamped):
     assignee = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     status = models.CharField(max_length=20, choices=EscalationStatus.choices, default=EscalationStatus.OPEN)
     notified_at = models.DateTimeField(null=True, blank=True)
+    reminded_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
     resolved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

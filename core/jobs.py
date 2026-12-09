@@ -12,7 +12,10 @@ from meta.ingest import process_event
 from meta.models import WebhookEvent
 
 from . import notify, pipeline
-from .models import Action, ActionStatus, Comment, Connection, ConnectionStatus, CommentState, audit
+from .models import (
+    Action, ActionStatus, Comment, Connection, ConnectionStatus, CommentState, Escalation, EscalationStatus,
+    WorkspaceSettings, audit,
+)
 
 log = logging.getLogger(__name__)
 
@@ -96,3 +99,29 @@ def apply_retention() -> int:
     if n:
         audit("privacy.retention_applied", actor_label="system", comments_redacted=n)
     return n
+
+
+def remind_escalations() -> int:
+    """Email again about escalations still open past the workspace's reminder window."""
+    now = timezone.now()
+    sent = 0
+    for esc in (Escalation.objects.filter(status__in=[EscalationStatus.OPEN, EscalationStatus.ACKNOWLEDGED])
+                .select_related("comment", "comment__post__asset__workspace", "assignee")):
+        ws = esc.comment.post.asset.workspace
+        hours = WorkspaceSettings.for_workspace(ws).escalation_reminder_hours
+        if not hours:
+            continue
+        window = timedelta(hours=hours)
+        last = esc.reminded_at or esc.created_at
+        if now - last >= window:
+            hours_open = int((now - esc.created_at).total_seconds() // 3600)
+            try:
+                notify.escalation_reminder(esc, hours_open)
+            except Exception:
+                log.exception("Reminder email failed for escalation %s", esc.pk)
+                continue
+            esc.reminded_at = now
+            esc.save(update_fields=["reminded_at"])
+            audit("escalation.reminded", workspace=ws, actor_label="system", obj=esc, hours_open=hours_open)
+            sent += 1
+    return sent

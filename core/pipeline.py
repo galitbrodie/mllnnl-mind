@@ -42,12 +42,14 @@ def triage_comment(comment: Comment) -> Triage | None:
     t = Triage.objects.create(
         comment=comment, decision=result.decision, category=result.category, confidence=result.confidence,
         rationale=result.rationale, model=result.model, prompt_version=ai.PROMPT_VERSION,
+        rules_applied=result.rules_applied,
     )
     if result.language in ("en", "he"):
         comment.language = result.language
         comment.save(update_fields=["language"])
     audit("ai.triaged", workspace=ws, actor_label="ai", obj=comment, decision=t.decision,
-          category=t.category, confidence=t.confidence, model=t.model)
+          category=t.category, confidence=t.confidence, model=t.model,
+          rules_applied=[r["id"] for r in t.rules_applied])
 
     if t.decision == Decision.REPLY and result.reply_draft:
         draft = Draft.objects.create(comment=comment, triage=t, text=result.reply_draft,
@@ -80,17 +82,24 @@ def _notify_escalation(esc_pk: int) -> None:
         log.exception("Escalation email failed for %s", esc_pk)
 
 
+# Auto-approve can only ever hide comments in these categories, at high confidence.
+# Replies and escalations always need a person, whatever a workspace's settings say.
+AUTO_APPROVE_SAFE_CATEGORIES = {"spam", "scam"}
+AUTO_APPROVE_MIN_CONFIDENCE = 0.9
+
+
 def _maybe_auto_approve(action: Action, t: Triage) -> None:
+    if action.type != ActionType.HIDE:
+        return
     ws_settings = getattr(action.comment.post.asset.workspace, "settings", None)
-    allowed = set(ws_settings.auto_approve_categories) if ws_settings else set()
-    if t.category and t.category in allowed and t.confidence >= ai.ESCALATE_BELOW:
+    allowed = set(ws_settings.auto_approve_categories) & AUTO_APPROVE_SAFE_CATEGORIES if ws_settings else set()
+    if t.category in allowed and t.confidence >= AUTO_APPROVE_MIN_CONFIDENCE:
         action.status = ActionStatus.APPROVED
         action.auto_approved = True
         action.approved_at = timezone.now()
-        action.final_text = action.draft.text if action.draft else ""
         action.save()
         audit("action.auto_approved", workspace=action.comment.post.asset.workspace, actor_label="system",
-              obj=action, category=t.category)
+              obj=action, category=t.category, confidence=t.confidence)
 
 
 # --- Human decisions --------------------------------------------------------
@@ -149,6 +158,35 @@ def create_manual_action(comment: Comment, user, type_: str, text: str = "") -> 
     action = Action.objects.create(comment=comment, type=type_, draft=draft)
     audit("action.proposed", workspace=ws, actor=user, obj=action, type=type_, text=text)
     return action
+
+
+@transaction.atomic
+def acknowledge_escalation(esc: Escalation, user) -> Escalation:
+    ws = esc.comment.post.asset.workspace
+    _require_approver(user, ws)
+    if esc.status == "open":
+        esc.status = "acknowledged"
+        esc.acknowledged_by = user
+        esc.acknowledged_at = timezone.now()
+        if esc.assignee is None:
+            esc.assignee = user
+        esc.save()
+        audit("escalation.acknowledged", workspace=ws, actor=user, obj=esc)
+    return esc
+
+
+@transaction.atomic
+def reassign_escalation(esc: Escalation, user, new_assignee) -> Escalation:
+    ws = esc.comment.post.asset.workspace
+    _require_approver(user, ws)
+    if not Membership.objects.filter(workspace=ws, user=new_assignee).exists():
+        raise PermissionDenied("That person isn't a member of this workspace.")
+    before = esc.assignee.get_username() if esc.assignee else ""
+    esc.assignee = new_assignee
+    esc.save(update_fields=["assignee"])
+    audit("escalation.reassigned", workspace=ws, actor=user, obj=esc, before=before, after=new_assignee.get_username())
+    transaction.on_commit(lambda: notify.escalation_assigned(esc, by=user))
+    return esc
 
 
 @transaction.atomic

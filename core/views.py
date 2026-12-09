@@ -80,7 +80,7 @@ def inbox(request, slug):
     if request.GET.get("ads") == "1":
         comments = comments.filter(post__is_ad=True)
 
-    comments = comments.distinct().order_by("-commented_at")[:200]
+    comments = comments.distinct().order_by("commented_at" if tab == "escalated" else "-commented_at")[:200]
     connections = Connection.objects.filter(workspace=ws)
     return render(request, "app/inbox.html", {
         "ws": ws, "m": m, "tab": tab, "tabs": TABS, "comments": comments, "connections": connections,
@@ -103,6 +103,7 @@ def comment_detail(request, slug, pk):
         "actions": comment.actions.select_related("draft", "approved_by").order_by("created_at"),
         "escalations": comment.escalations.select_related("assignee", "resolved_by"),
         "events": events, "can_approve": _can_approve(request, m),
+        "members": Membership.objects.filter(workspace=ws).select_related("user").order_by("user__username"),
         "can_propose": request.user.is_superuser or bool(m and m.role != Role.VIEWER),
     })
 
@@ -167,6 +168,36 @@ def escalation_resolve(request, slug, pk):
     try:
         pipeline.resolve_escalation(esc, request.user, request.POST.get("note", ""))
         messages.success(request, "Escalation resolved.")
+    except PermissionDenied as exc:
+        messages.error(request, str(exc))
+    return _back(ws, esc.comment)
+
+
+@login_required
+@require_POST
+def escalation_acknowledge(request, slug, pk):
+    ws, m = _membership(request, slug)
+    esc = get_object_or_404(Escalation, pk=pk, comment__post__asset__workspace=ws)
+    try:
+        pipeline.acknowledge_escalation(esc, request.user)
+        messages.success(request, "Marked as yours. Reminders continue until it's resolved.")
+    except PermissionDenied as exc:
+        messages.error(request, str(exc))
+    return _back(ws, esc.comment)
+
+
+@login_required
+@require_POST
+def escalation_reassign(request, slug, pk):
+    ws, m = _membership(request, slug)
+    esc = get_object_or_404(Escalation, pk=pk, comment__post__asset__workspace=ws)
+    member = Membership.objects.filter(workspace=ws, pk=request.POST.get("member")).select_related("user").first()
+    if not member:
+        messages.error(request, "Pick someone from this workspace.")
+        return _back(ws, esc.comment)
+    try:
+        pipeline.reassign_escalation(esc, request.user, member.user)
+        messages.success(request, f"Reassigned to {member.user.get_username()}. They've been emailed.")
     except PermissionDenied as exc:
         messages.error(request, str(exc))
     return _back(ws, esc.comment)

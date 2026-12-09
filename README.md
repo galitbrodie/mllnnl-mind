@@ -1,7 +1,8 @@
 # mllnnl mind
 
 Comment triage and reply platform for mllnnl's clients (Facebook and Instagram first, TikTok later).
-First client and test account: Birthright Israel 10-Day.
+Test account: mllnnl's own Facebook Page and Instagram account (workspace `mllnnl-test`). All development, App Review
+screencasts and first live tests run there. First client: Birthright Israel 10-Day, connected only after Galit's go-ahead.
 
 ## Ground rules
 
@@ -55,5 +56,11 @@ The app is at `/w/` after signing in. Workspaces, members, rules and escalation 
 
 ## Status
 
-Phase 1 built and tested against fake Meta and AI responses. Not deployed, not connected to any account.
-Not yet built: polling for ad comments that webhooks miss (needs the real app to test), Phase 2 rules UI.
+Phases 1 and 2 built and tested against fake Meta and AI responses. Not deployed, not connected to any account.
+
+Phase 2 added: a Rules and settings screen per workspace (plain-English rules, always-escalate topics, escalation
+contacts, reminder timing), a rule tester that runs a sample comment without saving or posting anything, rule
+citations on every AI decision, "I've got this" and reassign on escalations, and reminder emails while one is open.
+Auto-approve can only ever hide spam or scams at 90%+ confidence; replies and escalations always need a person.
+
+Not yet built: polling for ad comments that webhooks miss (needs the real app to test), DMs (Phase 3), TikTok (Phase 4).

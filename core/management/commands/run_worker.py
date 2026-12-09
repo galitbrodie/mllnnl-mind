@@ -24,6 +24,7 @@ class Command(BaseCommand):
                 "webhooks_retried": jobs.retry_failed_webhooks(),
                 "triaged": jobs.triage_pending(),
                 "executed": jobs.execute_approved(),
+                "escalation_reminders": jobs.remind_escalations(),
             }
             if last_daily is None or (started - last_daily).total_seconds() > 6 * 3600:
                 counts["connection_problems"] = jobs.check_connections()

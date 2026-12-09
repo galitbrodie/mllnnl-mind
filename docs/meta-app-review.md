@@ -17,9 +17,11 @@ week 1 and build Phase 1 while it is pending.
       Deauthorize callback URL `https://<domain>/meta/deauthorize/`, app icon (1024×1024), category "Business and pages".
 - [ ] Create a **System User** (Admin) in Business Settings → Users → System users, and assign the app to it.
 - [ ] Start **Access Verification** (required for apps that act on other businesses' accounts).
-- [ ] Ask Birthright to add mllnnl as a **Partner** on: the 10-Day Facebook Page (full control, or at least
-      Content, Messages, Community activity), the 10-Day Instagram account, and the ad account (view performance).
-- [ ] Confirm the 10-Day Instagram account is a Professional account linked to the Page.
+- [ ] **Test account (needed first):** an mllnnl-owned Facebook Page, a Professional Instagram account linked to it,
+      and an ad account with a small test ad, all in mllnnl's Business Manager. All testing and screencasts use these.
+- [ ] Later, for the first client (only after Galit's go-ahead): ask Birthright to add mllnnl as a **Partner** on the
+      10-Day Facebook Page (full control, or at least Content, Messages, Community activity), the 10-Day Instagram
+      account (a Professional account linked to the Page), and the ad account (view performance).
 - [ ] Assign those assets to the system user once the partner access arrives.
 - [ ] Send Galit (not by email or Slack: use 1Password or another password manager) the App ID and App Secret.
       They go only into Render environment variables and the local `.env`.
@@ -28,7 +30,7 @@ week 1 and build Phase 1 while it is pending.
 
 | Permission | Why we need it | What the screencast shows |
 |---|---|---|
-| `pages_show_list` | List the Pages a client has shared with mllnnl so a staff member can pick which ones to connect. | Connect screen listing the 10-Day Page; staff selects it. |
+| `pages_show_list` | List the Pages a client has shared with mllnnl so a staff member can pick which ones to connect. | Connect screen listing the mllnnl test Page; staff selects it. |
 | `business_management` | Pages and Instagram accounts are shared with mllnnl's Business Manager by the client; the system user needs this to see them. | Same connect flow, showing assets that come from the partner share. |
 | `pages_read_engagement` | Read the Page's posts so each comment is shown with the post it belongs to. | Inbox card showing post preview next to a comment. |
 | `pages_read_user_content` | Read comments people leave on the Page's posts and ads. | New comment arriving in the inbox. |
@@ -36,7 +38,7 @@ week 1 and build Phase 1 while it is pending.
 | `pages_manage_metadata` | Subscribe the Page to webhooks so new comments arrive without polling. | Connect step "Turn on live comments"; then a test comment appears in the inbox. |
 | `instagram_basic` | Read the Instagram account's profile and media so comments show with their post. | Inbox card for an Instagram comment with post thumbnail. |
 | `instagram_manage_comments` | Read, reply to and hide comments on the client's Instagram posts and ads; receive comment webhooks. | Approve a reply and a hide on Instagram; show them on the app. |
-| `ads_read` | Find the posts behind running ads so comments on ads (which do not appear in the Page feed) can be read. | Inbox filtered to "Ads", comment on a 10-Day ad. |
+| `ads_read` | Find the posts behind running ads so comments on ads (which do not appear in the Page feed) can be read. | Inbox filtered to "Ads", comment on the mllnnl test ad. |
 
 Phase 3 adds `pages_messaging` and `instagram_manage_messages` (and possibly the Human Agent feature). Submit those
 separately later; adding them now would slow the first review.
@@ -56,25 +58,23 @@ Then one sentence per permission, from the table above.
 ## 4. Screencast scripts
 
 Record at 1080p, no audio needed, captions on screen. Each video starts logged out and shows the full flow.
-Use the 10-Day test assets. **Every screencast step that posts or hides must be done after 6:00 pm ET on a
-weekday, or on a weekend, and only with Galit's go-ahead**, because it acts on a live client account. A test
-Page owned by mllnnl is safer; see open question below.
+Use mllnnl's own test Page, Instagram account and test ad, never a client account. Steps that post or hide still
+go live on Facebook and Instagram, so do them after 6:00 pm ET on a weekday or on a weekend, with Galit's go-ahead.
 
-1. **Connect**: sign in → Workspaces → Birthright Israel 10-Day → Connect Facebook → Login for Business dialog →
+1. **Connect**: sign in → Workspaces → mllnnl test → Connect Facebook → Login for Business dialog →
    pick the Page and Instagram account → back in the app, both show "Connected" and "Live comments on".
 2. **Read and reply (Facebook)**: a test comment is posted on a Page post from a personal test account → it appears
    in the inbox with a suggested category and a draft → approver edits one word → Approve → switch to Facebook,
    refresh, reply is there from the Page.
 3. **Hide (Facebook)**: test comment with spam → suggested "Hide" → approver clicks Approve hide → Facebook shows it hidden.
 4. **Instagram reply and hide**: same as 2 and 3 on Instagram.
-5. **Ads**: inbox filtered to Ads → comment on a 10-Day ad → reply approved → visible on the ad.
+5. **Ads**: inbox filtered to Ads → comment on the mllnnl test ad → reply approved → visible on the ad.
 6. **Data deletion**: show the privacy policy and data deletion pages; remove the app in Facebook settings; show the
    confirmation page.
 
 ## 5. Open questions
 
-- Can we use an mllnnl-owned test Page and Instagram account for the screencasts instead of 10-Day? It keeps
-  review testing off a client account. Recommended.
+- Decided Dec 8, 2026: testing uses mllnnl-owned accounts, not 10-Day.
 - Standard Access might be enough for in-house testing while review is pending, if the people connecting have app
   roles. To be confirmed once the app exists; it does not replace review.
 - Instagram ad comments: check whether the `comments` webhook fires for ads. If not, the worker polls active ads.

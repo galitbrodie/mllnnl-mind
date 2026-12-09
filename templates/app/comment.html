@@ -17,16 +17,24 @@
   <div class="row"><strong>AI suggestion</strong><span class="tag t-{{ triage.decision }}">{{ triage.get_decision_display }}{% if triage.category %} · {{ triage.category }}{% endif %}</span></div>
   <div class="muted">Confidence {{ triage.confidence|floatformat:2 }} · {{ triage.model }} · {{ triage.prompt_version }}</div>
   <p class="text">{{ triage.rationale }}</p>
+  {% if triage.rules_applied %}<p class="muted">Rules applied:</p><ul>{% for r in triage.rules_applied %}<li dir="auto">{{ r.text }}</li>{% endfor %}</ul>{% endif %}
 </div>
 {% endif %}
 
 {% for esc in escalations %}
 <div class="card warn">
   <div class="row"><strong>Escalated: {{ esc.reason }}</strong><span class="tag t-escalate">{{ esc.get_status_display }}</span></div>
-  <div class="muted">Assigned to {{ esc.assignee|default:"nobody yet" }}{% if esc.notified_at %} · emailed {{ esc.notified_at|date:"M j g:i a" }}{% endif %}</div>
+  <div class="muted">Open {{ esc.created_at|timesince }} · assigned to {{ esc.assignee|default:"nobody yet" }}{% if esc.acknowledged_by %} · picked up by {{ esc.acknowledged_by }} {{ esc.acknowledged_at|date:"M j g:i a" }}{% endif %}{% if esc.notified_at %} · emailed {{ esc.notified_at|date:"M j g:i a" }}{% endif %}{% if esc.reminded_at %} · last reminder {{ esc.reminded_at|date:"M j g:i a" }}{% endif %}</div>
   {% if esc.status == 'resolved' %}
     <p class="text">Resolved by {{ esc.resolved_by }} on {{ esc.resolved_at|date:"M j g:i a" }}: {{ esc.resolution_note }}</p>
   {% elif can_approve %}
+    <div class="actions">
+      {% if esc.status == 'open' %}<form method="post" action="{% url 'escalation_acknowledge' ws.slug esc.pk %}">{% csrf_token %}<button>I've got this</button></form>{% endif %}
+      <form method="post" action="{% url 'escalation_reassign' ws.slug esc.pk %}">{% csrf_token %}
+        <select name="member" aria-label="Reassign to">{% for mem in members %}<option value="{{ mem.pk }}" {% if mem.user == esc.assignee %}selected{% endif %}>{{ mem.user.get_full_name|default:mem.user.get_username }}</option>{% endfor %}</select>
+        <button>Reassign</button>
+      </form>
+    </div>
     <form method="post" action="{% url 'escalation_resolve' ws.slug esc.pk %}">{% csrf_token %}
       <label class="muted" for="note-{{ esc.pk }}">Decision and reason (goes in the log)</label>
       <textarea id="note-{{ esc.pk }}" name="note" required placeholder="e.g. Leave it up, no reply. Or: reply drafted below."></textarea>
