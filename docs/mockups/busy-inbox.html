@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · mllnnl mind inbox on a busy day</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#121212;--panel2:#1C1C1C;--panel3:#262626;--line:#2C2C2C;--line2:#3B3B3B;--text:#EDEDE7;--muted:#8A8A84;--dim:#565651;--bad:#FF5340;--warn:#E0B04A;
+--display:'GT America','Archivo','Helvetica Neue',Arial,sans-serif;--eyebrow:'Autoscape',ui-monospace,'SF Mono',Menlo,monospace;--ui:'Inter','Helvetica Neue',Arial,'Noto Sans Hebrew',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--ui);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.note{max-width:1180px;margin:0 auto;padding:22px 24px 0;color:var(--muted);font-size:12.5px}
+.note b{color:var(--text)}
+.frame{max-width:1180px;margin:14px auto 40px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:200px 1fr;min-height:860px}
+header{grid-column:1/-1;height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px}
+.wm{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.04em}
+.prod{color:var(--muted);font-size:13px}
+.mode{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;border:1px solid var(--line2);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.grow{flex:1}
+nav{border-right:1px solid var(--line);padding:16px 10px}
+.tag{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.rb{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:999px;color:var(--muted);font-size:13px;margin:2px 0}
+.rb.on{background:var(--panel2);color:var(--text)}
+.badge{margin-left:auto;background:var(--bad);color:#000;font-weight:700;font-size:10.5px;border-radius:999px;padding:1px 7px}
+main{padding:22px 28px}
+h1{font-family:var(--display);font-size:26px;letter-spacing:-.03em;margin:4px 0 0;font-weight:700}
+.head{display:flex;align-items:flex-end;gap:16px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:999px;padding:3px}
+.seg span{padding:5px 13px;border-radius:999px;font-size:12.5px;color:var(--muted)}
+.seg .on{background:var(--panel3);color:var(--text)}
+.summary{display:flex;gap:8px;margin:18px 0 6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--muted)}
+.chip b{color:var(--text);font-weight:600}
+.chip.on{background:var(--text);color:#000;border-color:var(--text)}.chip.on b{color:#000}
+.eta{margin-left:auto;font-size:12px;color:var(--dim);align-self:center}
+.sec{display:flex;align-items:center;gap:10px;margin:22px 0 8px}.sec .line{flex:1;height:1px;background:var(--line)}
+.esc{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-left:2px solid var(--bad);border-radius:10px;background:var(--panel);margin-bottom:6px}
+.esc .q{font-size:13.5px}
+.esc .o{font-size:12px;color:var(--muted)}.esc .o b{color:var(--text);font-weight:600}
+.late{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--text);background:transparent;white-space:nowrap}
+.btn.p{background:var(--text);color:#000;border-color:var(--text);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+kbd{font:600 10px var(--ui);border:1px solid currentColor;border-radius:3px;padding:0 4px;opacity:.55}
+.batch{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;margin-bottom:8px}
+.batch .top{display:flex;align-items:center;gap:12px}
+.batch h3{margin:0;font-size:14.5px;font-weight:600}
+.batch .sub{font-size:12px;color:var(--muted)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mini span{font-size:12px;color:var(--muted);background:var(--panel2);border-radius:6px;padding:3px 8px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{font-size:12px;color:var(--muted)}
+.draft{margin-top:10px;background:#000;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;font-size:13.5px}
+.row{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.list{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.row:last-child{border-bottom:0}
+.row .a{font-size:12px;color:var(--muted);line-height:1.3}.row .a b{display:block;color:var(--text);font-weight:600;font-size:12.5px}
+.row .c{font-size:13.5px}.row .d{font-size:12.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .d::before{content:"↳ ";color:var(--dim)}
+.row.focus{background:var(--panel2);box-shadow:inset 2px 0 0 var(--text)}
+.row.focus .d{white-space:normal;color:var(--text)}
+.acts{display:flex;gap:6px}
+.low{color:var(--warn);font-size:11px;margin-left:6px}
+.he{direction:rtl;text-align:right}
+.keys{margin-top:16px;font-size:11.5px;color:var(--dim)}
+.more{text-align:center;padding:10px;font-size:12px;color:var(--muted)}
+.panes{max-width:1180px;margin:0 auto 60px;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 24px}
+.panes .frame{margin:0;min-height:0;display:block}
+</style>
+</head>
+<body>
+<p class="note"><b>Mockup, not built yet.</b> Birthright Israel 10-Day on a busy afternoon: 42 comments waiting. The same data as the current build, laid out for volume. Hover and click do nothing.</p>
+
+<div class="frame">
+  <header><span class="wm">mllnnl</span><span class="prod">mind</span><span class="mode">● Test mode</span><span class="grow"></span><span class="prod">Galit</span></header>
+  <nav>
+    <div class="tag" style="padding:0 10px 8px">Birthright Israel 10-Day</div>
+    <div class="rb on">Inbox <span class="badge">42</span></div>
+    <div class="rb">Rules</div><div class="rb">Voice</div><div class="rb">Accounts</div><div class="rb">Export log</div>
+    <div class="tag" style="padding:18px 10px 8px">Clients</div>
+    <div class="rb on" style="background:none;color:var(--text)">Birthright Israel 10-Day <span class="badge">42</span></div>
+    <div class="rb">JFNA <span class="badge" style="background:var(--panel3);color:var(--muted)">3</span></div>
+  </nav>
+  <main>
+    <div class="head"><div><span class="tag">Inbox</span><h1>Birthright Israel 10-Day</h1></div><span class="grow"></span>
+      <div class="seg"><span class="on">To do · 42</span><span>Done today · 50</span></div></div>
+
+    <div class="summary">
+      <span class="chip on"><b>42</b> waiting</span>
+      <span class="chip"><b>4</b> need a person</span>
+      <span class="chip"><b>26</b> replies</span>
+      <span class="chip"><b>9</b> spam</span>
+      <span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">Ads</span>
+      <span class="eta">About 6 minutes of work</span>
+    </div>
+
+    <div class="sec"><span class="tag">Needs a person · 4</span><span class="line"></span></div>
+    <div class="esc"><div><div class="q">“My son is on a trip right now and hasn't called in two days, who do I contact?”</div>
+      <div class="o">Adam C. · Instagram · Parent can't reach participant · waiting for <b>Dana Levi</b> · <span class="late">3h, reminded twice</span></div></div>
+      <div class="acts"><span class="btn p sm">I've got this</span><span class="btn sm">Open</span></div></div>
+    <div class="esc"><div><div class="q">“I was harassed by a staff member on my trip last summer.”</div>
+      <div class="o">Noah B. · Facebook · Staff misconduct · <b>Dana Levi</b> has it · 1h 52m</div></div>
+      <div class="acts"><span class="btn sm">Open</span></div></div>
+    <div class="more">+ 2 more · politics, safety</div>
+
+    <div class="sec"><span class="tag">Spam · 9</span><span class="line"></span></div>
+    <div class="batch">
+      <div class="top"><div><h3>9 spam comments, all 94% sure or higher</h3><div class="sub">Crypto, “earn from home”, follower bots. Hiding keeps them off the post; nobody is notified.</div></div>
+        <span class="grow"></span><span class="btn sm">Review one by one</span><span class="btn p">Hide all 9 <kbd>H</kbd></span></div>
+      <div class="mini"><span>💰 DM me to 10x your money</span><span>🔥 Earn $500/day from home</span><span>Hot singles near you 👉 bit.ly/xx</span><span>Investment opportunity, 300% returns</span><span>Check my page for FREE followers!!!</span><span>+ 4 more</span></div>
+    </div>
+
+    <div class="sec"><span class="tag">Same question, same answer · 3 groups</span><span class="line"></span></div>
+    <div class="batch">
+      <div class="top"><div><h3>4 people asked when winter dates come out</h3><div class="who">Rachel G., Ethan M., Shira L., יונתן א. · Instagram ad and Facebook</div></div>
+        <span class="grow"></span><span class="btn sm">Edit</span><span class="btn p">Send to all 4 <kbd>A</kbd></span></div>
+      <div class="draft">Winter dates are live now — find yours at birthrightisrael.com/apply ❄️</div>
+    </div>
+
+    <div class="sec"><span class="tag">Replies · 15</span><span class="line"></span></div>
+    <div class="list">
+      <div class="row focus"><div class="a"><b>Adam C.</b>Instagram · 2h</div>
+        <div><div class="c">Can I go if I've been to Israel before on a school trip?</div>
+        <div class="d">Yes, in most cases! A school trip doesn't usually count. Check your eligibility here: birthrightisrael.com/eligibility</div></div>
+        <div class="acts"><span class="btn p sm">Send <kbd>A</kbd></span><span class="btn sm">Edit <kbd>E</kbd></span><span class="btn sm">Skip <kbd>S</kbd></span></div></div>
+      <div class="row"><div class="a"><b>Talia K.</b>FB ad · 2h</div>
+        <div><div class="c">Is there a kosher option?</div><div class="d">Yes, all meals on the trip are kosher. Let your organizer know about any other dietary needs.</div></div><div></div></div>
+      <div class="row"><div class="a"><b>Ben S.</b>Instagram · 1h</div>
+        <div><div class="c">Can my non-Jewish partner come? <span class="low">72% sure, check this one</span></div><div class="d">Birthright trips are for eligible Jewish young adults. You can read the criteria here: birthrightisrael.com/eligibility</div></div><div></div></div>
+      <div class="row"><div class="a"><b>תמר ב.</b>Instagram · 58m</div>
+        <div class="he"><div class="c">מתי נפתחת ההרשמה לחורף?</div><div class="d">ההרשמה לחורף כבר פתוחה! כל התאריכים כאן: birthrightisrael.com/apply</div></div><div></div></div>
+      <div class="row"><div class="a"><b>Hannah W.</b>FB ad · 41m</div>
+        <div><div class="c">What's the deposit for?</div><div class="d">The deposit holds your spot and is returned after the trip. Full details: birthrightisrael.com/faq</div></div><div></div></div>
+      <div class="row"><div class="a"><b>Eli P.</b>IG ad · 22m</div>
+        <div><div class="c">Do you do trips for people with disabilities?</div><div class="d">Yes. Several organizers run accessible trips. Our team can help you find the right fit: birthrightisrael.com/accessibility</div></div><div></div></div>
+      <div class="more">+ 9 more replies</div>
+    </div>
+    <div class="keys">J K move · A send · E edit · S skip · H hide all spam · O open · ⌘↵ send while editing</div>
+  </main>
+</div>
+
+<p class="note" style="padding-top:0"><b>Done today</b>, the other tab: a running tally first, the log underneath.</p>
+<div class="panes">
+  <div class="frame"><main>
+    <span class="tag">Done today</span>
+    <div class="summary" style="margin-top:12px"><span class="chip"><b>14</b> replied</span><span class="chip"><b>6</b> hidden · 4 automatically</span><span class="chip"><b>30</b> left alone</span><span class="chip"><b>0</b> escalations closed</span></div>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><div class="a"><b>Maya S.</b>12:41</div><div><div class="c">When do winter dates come out?</div><div class="d">Winter dates are live now — find yours at birthrightisrael.com/apply ❄️</div></div><div class="who">Galit</div></div>
+      <div class="row"><div class="a"><b>Ori D.</b>12:39</div><div><div class="c" style="color:var(--muted)">🔥 Earn $500/day from home, link in bio 🔥</div></div><div class="who">Hidden · auto</div></div>
+      <div class="row"><div class="a"><b>Gabe A.</b>12:30</div><div><div class="c" style="color:var(--muted)">Best trip ever 🇮🇱</div></div><div class="who">Left alone</div></div>
+    </div>
+  </main></div>
+  <div class="frame"><main>
+    <span class="tag">When it's clear</span>
+    <div style="padding:70px 10px;text-align:center">
+      <div style="font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.03em">All clear</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px">50 comments handled today. The last one came in 4 minutes ago.<br>Dana has the open escalation from this morning.</div>
+      <div style="margin-top:16px"><span class="btn sm">See what was done</span></div>
+    </div>
+  </main></div>
+</div>
+</body>
+</html>
