@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B · mllnnl mind, two-pane inbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#121212;--panel2:#1C1C1C;--panel3:#262626;--line:#2C2C2C;--line2:#3B3B3B;--text:#EDEDE7;--muted:#8A8A84;--dim:#565651;--bad:#FF5340;--warn:#E0B04A;--ok:#7FBF8A;
+--display:'GT America','Archivo','Helvetica Neue',Arial,sans-serif;--eyebrow:'Autoscape',ui-monospace,'SF Mono',Menlo,monospace;--ui:'Inter','Helvetica Neue',Arial,'Noto Sans Hebrew',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 var(--ui);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.note{max-width:1320px;margin:0 auto;padding:20px 24px 0;color:var(--muted);font-size:12.5px}.note b{color:var(--text)}
+.frame{max-width:1320px;margin:14px auto 50px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:64px 380px 1fr;grid-template-rows:52px 1fr;height:880px}
+header{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px}
+.wm{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.04em}.prod{color:var(--muted)}
+.mode{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;border:1px solid var(--line2);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.grow{flex:1}
+.tag{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600}
+/* client switcher */
+.clients{border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.av{width:38px;height:38px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-weight:700;font-size:12px;position:relative;color:var(--muted)}
+.av.on{background:var(--text);color:#000}
+.av i{position:absolute;top:-5px;right:-7px;font-style:normal;background:var(--bad);color:#000;font-size:10px;font-weight:700;border-radius:999px;padding:0 5px;border:2px solid #000}
+.av i.q{background:var(--panel3);color:var(--muted)}
+/* list */
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.lhead{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.lhead h1{font-family:var(--display);font-size:19px;letter-spacing:-.03em;margin:2px 0 10px;font-weight:700}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs span{font-size:12px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid transparent}
+.tabs span b{color:var(--text);font-weight:600;margin-left:3px}
+.tabs .on{border-color:var(--line2);color:var(--text)}
+.tabs .hot b{color:var(--bad)}
+.scroll{overflow:hidden;flex:1}
+.grp{padding:8px 14px 4px}
+.li{display:grid;grid-template-columns:18px 1fr;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);position:relative}
+.li .ck{width:14px;height:14px;border:1px solid var(--line2);border-radius:3px;margin-top:2px}
+.li .ck.on{background:var(--text);border-color:var(--text)}
+.li .t{display:flex;gap:6px;font-size:11.5px;color:var(--muted)}.li .t b{color:var(--text);font-weight:600}
+.li .c{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .k{font-size:11px;margin-top:3px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li.sel{background:var(--panel2);box-shadow:inset 2px 0 0 var(--text)}
+.li.esc{box-shadow:inset 2px 0 0 var(--bad)}
+.li.esc.sel{box-shadow:inset 2px 0 0 var(--bad);background:var(--panel2)}
+.eye{font-size:10.5px;color:var(--warn)}
+.pill{font-family:var(--eyebrow);font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line2);border-radius:2px;padding:1px 6px;color:var(--muted)}
+.pill.r{border-color:var(--text);color:var(--text)}.pill.h{color:var(--warn)}.pill.e{color:var(--bad);border-color:#6b2a22}
+.bulk{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap}
+.btn.p{background:var(--text);color:#000;border-color:var(--text);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+kbd{font:600 10px var(--ui);border:1px solid currentColor;border-radius:3px;padding:0 4px;opacity:.55}
+/* detail */
+.detail{display:grid;grid-template-columns:1fr 290px;min-height:0}
+.pane{padding:22px 26px;overflow:hidden}
+.ctx{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.thumb{width:64px;height:64px;border-radius:8px;background:linear-gradient(135deg,#3a2a1a,#c98b4a 60%,#f3d39a);flex:none}
+.ctx .cap{font-size:12.5px;color:var(--muted)}.ctx .cap b{color:var(--text);font-weight:600}
+.thread{margin-top:18px}
+.msg{display:flex;gap:10px;margin-bottom:12px}
+.msg .a{width:30px;height:30px;border-radius:50%;background:var(--panel3);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted);flex:none}
+.msg .b{font-size:12px;color:var(--muted)}.msg .b b{color:var(--text)}
+.msg .x{font-size:15px;margin-top:2px}
+.msg.old .x{font-size:13.5px;color:var(--muted)}
+.compose{margin-top:14px;border:1px solid var(--line2);border-radius:12px;background:#000}
+.compose .ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.compose .tx{padding:12px;font-size:14px;min-height:70px}
+.compose .cf{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}
+.alt{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.side{border-left:1px solid var(--line);padding:20px 18px;overflow:hidden}
+.side h4{margin:0 0 8px}
+.kv{font-size:12.5px;color:var(--muted);margin-bottom:14px}.kv b{color:var(--text);font-weight:600}
+.hist{font-size:12px;color:var(--muted);border-left:1px solid var(--line2);padding-left:10px;margin:6px 0}
+.why{font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.keys{font-size:11.5px;color:var(--dim);margin-top:18px}
+</style>
+</head>
+<body>
+<p class="note"><b>Mockup B, the two-pane version. Not built yet.</b> The comments are on the left. The one you're answering sits on the right, with its post, the thread and the commenter's history next to the draft. You can tick several and act on them together. The same 42 comments as mockup A.</p>
+
+<div class="frame">
+  <header><span class="wm">mllnnl</span><span class="prod">mind</span><span class="mode">● Test mode</span><span class="grow"></span><span class="prod">Galit</span></header>
+
+  <div class="clients">
+    <div class="av on" title="Birthright Israel 10-Day">10D<i>42</i></div>
+    <div class="av" title="Onward">ON<i class="q">7</i></div>
+    <div class="av" title="JFNA">JF<i class="q">3</i></div>
+  </div>
+
+  <div class="list">
+    <div class="lhead">
+      <span class="tag">Birthright Israel 10-Day</span>
+      <h1>To do</h1>
+      <div class="tabs"><span class="on">All<b>42</b></span><span class="hot">Person<b>4</b></span><span>Replies<b>26</b></span><span>Spam<b>9</b></span><span>Done</span></div>
+    </div>
+    <div class="scroll">
+      <div class="grp tag">Needs a person</div>
+      <div class="li esc"><span></span><div><div class="t"><b>Adam C.</b>Instagram · 3h <span class="grow"></span><span class="pill e">Safety</span></div>
+        <div class="c">My son is on a trip right now and hasn't called in two days…</div><div class="k">Dana Levi · not opened · reminded twice</div></div></div>
+      <div class="li esc"><span></span><div><div class="t"><b>Noah B.</b>Facebook · 1h <span class="grow"></span><span class="pill e">Conduct</span></div>
+        <div class="c">I was harassed by a staff member on my trip last summer.</div><div class="k">Dana Levi has it</div></div></div>
+
+      <div class="grp tag">Replies · oldest first</div>
+      <div class="li sel"><span class="ck on"></span><div><div class="t"><b>Rachel G.</b>Instagram ad · 4h <span class="grow"></span><span class="pill r">Dates</span></div>
+        <div class="c">When do winter dates come out?</div><div class="k">↳ Winter dates are live now — find yours at…</div></div></div>
+      <div class="li"><span class="ck on"></span><div><div class="t"><b>Ethan M.</b>Facebook · 3h <span class="grow"></span><span class="pill r">Dates</span></div>
+        <div class="c">When do winter dates come out?</div><div class="k">↳ Winter dates are live now — find yours at…</div></div></div>
+      <div class="li"><span class="ck on"></span><div><div class="t"><b>יונתן א.</b>Instagram · 2h <span class="grow"></span><span class="pill r">Dates</span></div>
+        <div class="c" dir="rtl" style="text-align:right">מתי נפתחת ההרשמה לחורף?</div><div class="k">↳ ההרשמה לחורף כבר פתוחה!…</div></div></div>
+      <div class="li"><span class="ck"></span><div><div class="t"><b>Adam C.</b>Instagram · 2h <span class="eye">· Dana is looking</span><span class="grow"></span><span class="pill r">Eligibility</span></div>
+        <div class="c">Can I go if I've been to Israel before on a school trip?</div><div class="k">↳ Yes, in most cases! A school trip doesn't usually…</div></div></div>
+      <div class="li"><span class="ck"></span><div><div class="t"><b>Ben S.</b>Instagram · 1h <span class="grow"></span><span class="pill r">Eligibility</span></div>
+        <div class="c">Can my non-Jewish partner come?</div><div class="k" style="color:var(--warn)">72% sure · check this one</div></div></div>
+      <div class="li"><span class="ck"></span><div><div class="t"><b>Lily M.</b>Instagram ad · 50m <span class="grow"></span><span class="pill h">Spam</span></div>
+        <div class="c">Hot singles near you 👉 bit.ly/xx</div><div class="k">Hide · 97% sure</div></div></div>
+    </div>
+    <div class="bulk"><span style="font-size:12px;color:var(--muted)">3 selected · same answer</span><span class="grow"></span><span class="btn sm">Skip</span><span class="btn p sm">Send to all 3</span></div>
+  </div>
+
+  <div class="detail">
+    <div class="pane">
+      <div class="ctx"><div class="thumb"></div><div class="cap"><b>Instagram ad · Winter 2027 Reg – Retargeting</b><br>Last chance: winter trips are filling up.<br><span style="color:var(--dim)">218 comments on this ad · 31 today</span></div></div>
+      <div class="thread">
+        <div class="msg"><div class="a">RG</div><div><div class="b"><b>Rachel G.</b> · 4h · Instagram</div><div class="x">When do winter dates come out?</div></div></div>
+      </div>
+      <div class="compose">
+        <div class="ch">Reply as <b style="color:var(--text)">@birthrightisrael</b> <span class="grow"></span><span class="pill r">Dates · 91% sure</span></div>
+        <div class="tx">Winter dates are live now — find yours at birthrightisrael.com/apply ❄️</div>
+        <div class="cf"><span class="alt">Shorter</span><span class="alt">Warmer</span><span class="alt">Saved replies ▾</span><span class="grow"></span>
+          <span class="btn sm">Skip <kbd>S</kbd></span><span class="btn p">Send <kbd>A</kbd></span></div>
+      </div>
+      <div class="keys">J K next / previous · X tick · A send · S skip · E edit · H hide · ⇧A send to everything ticked</div>
+    </div>
+    <aside class="side">
+      <div class="tag" style="margin-bottom:10px">Rachel G.</div>
+      <div class="kv"><b>2nd comment</b> on Birthright posts this month</div>
+      <div class="hist">Nov 28 · “Is the summer trip full?”<br><span style="color:var(--dim)">Replied by Galit</span></div>
+      <div class="tag" style="margin:20px 0 10px">Why this reply</div>
+      <div class="why">A dates question. It matches your saved answer from Dec 2, used 14 times. Rule R1 (no pricing) didn't apply.</div>
+      <div class="tag" style="margin:20px 0 10px">Same question today</div>
+      <div class="kv"><b>3 more people</b> asked this. They're ticked on the left, ready to send together.</div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>
