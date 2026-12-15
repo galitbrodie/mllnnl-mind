@@ -1,38 +1,201 @@
 {% extends "app/base.html" %}
 {% block title %}{{ ws.name }} · mllnnl mind{% endblock %}
 {% block content %}
-<div class="row">
-  <div><h1>{{ ws.name }}</h1><div class="muted">{{ ws.organization }}</div></div>
-  <div class="muted">
-    {% for c in connections %}<span class="tag {% if c.status == 'active' %}t-reply{% else %}t-escalate{% endif %}">{{ c.get_platform_display }}: {{ c.get_status_display }}</span> {% endfor %}
-    {% if m.can_approve or user.is_superuser %} · <a href="{% url 'workspace_settings' ws.slug %}">Rules and settings</a> · <a href="{% url 'audit_export' ws.slug %}">Export log (CSV)</a>{% endif %}
+<div class="pagehead">
+  <div>
+    <span class="tag">{% if ws.organization and ws.organization != ws.name %}{{ ws.organization }} · {% endif %}Inbox</span>
+    <h1>{{ ws.name }}</h1>
   </div>
+  <nav class="segs" aria-label="Inbox views">
+    <a href="?tab=todo{% if platform %}&platform={{ platform }}{% endif %}" class="{% if tab == 'todo' %}on{% endif %}">To do{% if tab == 'todo' and todo_count %} <span class="badge {% if escalations %}hot{% endif %}" id="todo-count">{{ todo_count }}</span>{% endif %}</a>
+    <a href="?tab=done{% if platform %}&platform={{ platform }}{% endif %}" class="{% if tab == 'done' %}on{% endif %}">Done</a>
+  </nav>
 </div>
 
-<nav class="tabs" aria-label="Inbox views">
-  {% for key, label in tabs.items %}<a href="?tab={{ key }}{% if platform %}&platform={{ platform }}{% endif %}{% if ads %}&ads=1{% endif %}" class="{% if key == tab %}on{% endif %}">{{ label }}</a>{% endfor %}
-</nav>
-<form method="get" class="muted" style="margin-bottom:8px">
-  <input type="hidden" name="tab" value="{{ tab }}">
-  <select name="platform" onchange="this.form.submit()" aria-label="Platform">
-    <option value="">All platforms</option>
-    <option value="fb_page" {% if platform == 'fb_page' %}selected{% endif %}>Facebook</option>
-    <option value="ig_account" {% if platform == 'ig_account' %}selected{% endif %}>Instagram</option>
-  </select>
-  <label><input type="checkbox" name="ads" value="1" {% if ads %}checked{% endif %} onchange="this.form.submit()"> Ads only</label>
-</form>
+{% for c in connections %}{% if c.status != 'active' %}
+  <div class="msg error">The {{ c.get_platform_display }} connection has {{ c.get_status_display|lower }}. New comments won't arrive until it's reconnected.{% if can_approve %} <a href="{% url 'connect_screen' ws.slug %}">Reconnect</a>{% endif %}</div>
+{% endif %}{% endfor %}
 
-{% for c in comments %}
-  {% with t=c.latest_triage %}
-  <a class="card" href="{% url 'comment' ws.slug c.pk %}" style="display:block;text-decoration:none;color:inherit">
-    <div class="row">
-      <div class="muted">{{ c.post.asset.get_kind_display }}{% if c.post.is_ad %} · Ad{% endif %} · {{ c.author_name|default:"(removed)" }} · {{ c.commented_at|date:"M j, g:i a" }}</div>
-      {% if t %}<span class="tag t-{{ t.decision }}">{{ t.get_decision_display }}{% if t.category %} · {{ t.category }}{% endif %}</span>{% else %}<span class="tag">Not triaged yet</span>{% endif %}
-    </div>
-    <div class="text" dir="auto" style="margin-top:6px">{{ c.text|default:"(text removed)"|truncatechars:280 }}</div>
-  </a>
+{% if has_assets %}
+<div class="filters" aria-label="Filter">
+  {% with base="?tab="|add:tab %}
+  <a href="{{ base }}{% if show %}&show={{ show }}{% endif %}" class="{% if not platform %}on{% endif %}">All accounts</a>
+  <a href="{{ base }}&platform=fb_page{% if show %}&show={{ show }}{% endif %}" class="{% if platform == 'fb_page' %}on{% endif %}">Facebook</a>
+  <a href="{{ base }}&platform=ig_account{% if show %}&show={{ show }}{% endif %}" class="{% if platform == 'ig_account' %}on{% endif %}">Instagram</a>
+  <a href="{{ base }}&platform=ads{% if show %}&show={{ show }}{% endif %}" class="{% if platform == 'ads' %}on{% endif %}">Ads</a>
+  {% if tab == 'done' %}<span class="dim">·</span>
+    {% for key, label in done_filters.items %}<a href="{{ base }}{% if platform %}&platform={{ platform }}{% endif %}{% if key %}&show={{ key }}{% endif %}" class="{% if show == key %}on{% endif %}">{{ label }}</a>{% endfor %}
+  {% endif %}
   {% endwith %}
-{% empty %}
-  <p class="muted">Nothing here.</p>
-{% endfor %}
+</div>
+{% endif %}
+
+{% if not has_assets %}
+  <div class="empty">
+    <div class="big">Nothing connected yet</div>
+    Connect {{ ws.name }}'s Facebook Page and Instagram account, and new comments will start arriving here.
+    {% if can_approve %}<div><a class="btn primary" href="{% url 'connect_screen' ws.slug %}">Connect accounts</a></div>{% endif %}
+  </div>
+
+{% elif tab == 'todo' %}
+  {% if not escalations and not approvals %}
+    <div class="empty" id="allclear">
+      <div class="big">All clear</div>
+      Nothing is waiting for a decision on {{ ws.name }}. New comments appear here as they come in.
+    </div>
+  {% else %}
+  <div id="queue">
+    {% if escalations %}
+      <div class="section"><span class="tag">Escalated · needs a person</span><span class="line"></span></div>
+      {% for it in escalations %}{% with c=it.c t=it.t esc=it.esc %}
+      <article class="item esc" tabindex="-1" data-open="{% url 'comment' ws.slug c.pk %}">
+        {% include "app/_meta.html" %}
+        <p class="quote" dir="auto">{{ c.text|default:"(text removed)" }}</p>
+        {% if c.post.caption %}<div class="post">On: {{ c.post.caption|truncatechars:110 }}</div>{% endif %}
+        <div class="owner">
+          {% if esc.acknowledged_by %}<b>{{ esc.acknowledged_by.get_full_name|default:esc.acknowledged_by.get_username }}</b> has it
+          {% elif esc.assignee %}Waiting for <b>{{ esc.assignee.get_full_name|default:esc.assignee.get_username }}</b>{% if esc.notified_at %}, emailed{% endif %}
+          {% else %}Nobody is assigned yet{% endif %}
+          · open {{ esc.created_at|timesince }}{% if esc.reason %} · {{ esc.reason }}{% endif %}
+        </div>
+        <div class="acts">
+          {% if not esc.acknowledged_by or esc.acknowledged_by != user %}
+          <form method="post" action="{% url 'escalation_acknowledge' ws.slug esc.pk %}" data-mind data-key="a">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <button class="btn primary">I've got this <kbd>A</kbd></button></form>
+          {% endif %}
+          <a class="btn" href="{% url 'comment' ws.slug c.pk %}">Open and close it <kbd>O</kbd></a>
+          <span class="grow"></span>
+          <form method="post" action="{% url 'escalation_reassign' ws.slug esc.pk %}" data-mind class="row">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <select name="member" aria-label="Pass to">{% for mm in members %}<option value="{{ mm.pk }}" {% if esc.assignee_id == mm.user_id %}selected{% endif %}>{{ mm.user.get_full_name|default:mm.user.get_username }}</option>{% endfor %}</select>
+            <button class="btn ghost sm">Pass on</button></form>
+        </div>
+      </article>
+      {% endwith %}{% endfor %}
+    {% endif %}
+
+    {% if approvals %}
+      <div class="section"><span class="tag">Waiting for your yes</span><span class="line"></span></div>
+      {% for it in approvals %}{% with c=it.c t=it.t a=it.a %}
+      <article class="item" tabindex="-1" data-open="{% url 'comment' ws.slug c.pk %}">
+        {% include "app/_meta.html" %}
+        <p class="quote" dir="auto">{{ c.text|default:"(text removed)" }}</p>
+        {% if c.post.caption %}<div class="post">On: {{ c.post.caption|truncatechars:110 }}</div>{% endif %}
+        {% if a.type == 'reply' %}
+          <form method="post" action="{% url 'action_approve' ws.slug a.pk %}" data-mind data-key="a" id="ap{{ a.pk }}" class="draft">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+            <span class="label">Reply as {{ c.post.asset.name }}</span>
+            <textarea name="final_text" dir="auto" {% if not can_approve %}readonly{% endif %} aria-label="Reply text">{{ a.final_text|default:a.draft.text }}</textarea>
+          </form>
+        {% endif %}
+        {% if t and t.rationale %}<div class="why">Why: {{ t.rationale }}{% if t.confidence %} · {% widthratio t.confidence 1 100 %}% sure{% endif %}</div>{% endif %}
+        <div class="acts">
+          {% if can_approve %}
+            {% if a.type == 'reply' %}
+              <button class="btn primary" form="ap{{ a.pk }}">Send reply <kbd>A</kbd></button>
+            {% else %}
+              <form method="post" action="{% url 'action_approve' ws.slug a.pk %}" data-mind data-key="a">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                <button class="btn primary">{% if a.type == 'hide' %}Hide it{% elif a.type == 'unhide' %}Unhide it{% else %}Approve{% endif %} <kbd>A</kbd></button></form>
+            {% endif %}
+            <form method="post" action="{% url 'action_reject' ws.slug a.pk %}" data-mind data-key="s">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <button class="btn">{% if a.type == 'hide' %}Keep it visible{% else %}Skip{% endif %} <kbd>S</kbd></button></form>
+          {% endif %}
+          <span class="grow"></span>
+          <a class="btn ghost sm" href="{% url 'comment' ws.slug c.pk %}">Open <kbd>O</kbd></a>
+        </div>
+      </article>
+      {% endwith %}{% endfor %}
+    {% endif %}
+  </div>
+  <div class="empty" id="allclear" hidden>
+    <div class="big">All clear</div>
+    Nothing is waiting for a decision on {{ ws.name }}.
+  </div>
+  <p class="keys"><kbd>J</kbd><kbd>K</kbd> move · <kbd>A</kbd> approve · <kbd>S</kbd> skip · <kbd>E</kbd> edit the reply · <kbd>O</kbd> open · <kbd>⌘</kbd><kbd>↵</kbd> send while editing</p>
+  {% endif %}
+
+{% else %}
+  {% for it in done %}{% with c=it.c t=it.t a=it.a esc=it.esc %}
+  <a class="item" style="display:block;text-decoration:none" href="{% url 'comment' ws.slug c.pk %}">
+    {% include "app/_meta.html" with done=1 %}
+    <p class="quote" dir="auto" style="font-size:14px">{{ c.text|default:"(text removed)"|truncatechars:240 }}</p>
+    <div class="owner">
+      {% if a %}
+        {% if a.status == 'rejected' %}Skipped{% elif a.type == 'reply' %}Replied{% elif a.type == 'hide' %}Hidden{% elif a.type == 'unhide' %}Unhidden{% else %}Done{% endif %}{% if a.approved_by and a.status != 'rejected' %} · approved by <b>{{ a.approved_by.get_full_name|default:a.approved_by.get_username }}</b>{% if a.auto_approved %} (auto){% endif %}{% endif %}
+        {% if a.status == 'approved' %} · <span class="dim">{% if LIVE_ACTIONS_ENABLED %}going out now{% else %}not posted, test mode{% endif %}</span>{% elif a.status == 'failed' %} · <span style="color:var(--bad)">didn't go through</span>{% endif %}
+        {% if a.type == 'reply' and a.status != 'rejected' and a.final_text %}<div class="quote" dir="auto" style="font-size:13px;color:var(--muted);margin-top:6px">↳ {{ a.final_text|truncatechars:200 }}</div>{% endif %}
+      {% elif esc %}Escalation closed{% if esc.resolved_by %} by <b>{{ esc.resolved_by.get_full_name|default:esc.resolved_by.get_username }}</b>{% endif %}{% if esc.resolution_note %} · {{ esc.resolution_note|truncatechars:120 }}{% endif %}
+      {% else %}Left alone, nothing needed{% endif %}
+    </div>
+  </a>
+  {% endwith %}{% empty %}
+    <div class="empty"><div class="big">Nothing here yet</div>Comments you've replied to, hidden, skipped or left alone show up here.</div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var items=function(){return [].slice.call(document.querySelectorAll('#queue .item'))};
+  var cur=null;
+  function focusItem(el,scroll){
+    if(cur)cur.classList.remove('focus');cur=el;if(!el)return;
+    el.classList.add('focus');if(scroll!==false)el.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  function move(d){var l=items();if(!l.length)return;var i=l.indexOf(cur);focusItem(l[Math.max(0,Math.min(l.length-1,i<0?0:i+d))])}
+  function count(delta){
+    var b=document.getElementById('todo-count');var r=document.querySelector('.railbtn.on .badge');
+    [b,r].forEach(function(e){if(!e)return;var n=parseInt(e.textContent,10)+delta;if(n>0)e.textContent=n;else e.remove()});
+  }
+  function done(item){
+    var l=items(),i=l.indexOf(item),next=l[i+1]||l[i-1]||null;
+    item.classList.add('gone');
+    setTimeout(function(){
+      var sec=item.previousElementSibling;item.remove();count(-1);
+      document.querySelectorAll('#queue .section').forEach(function(s){var n=s.nextElementSibling;if(!n||n.classList.contains('section'))s.remove()});
+      if(!items().length){var q=document.getElementById('queue');if(q)q.remove();var k=document.querySelector('.keys');if(k)k.remove();document.getElementById('allclear').hidden=false}
+      focusItem(next);
+    },200);
+  }
+  document.querySelectorAll('form[data-mind]').forEach(function(f){
+    f.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var item=f.closest('.item'),btns=item?item.querySelectorAll('button'):[];
+      btns.forEach(function(b){b.disabled=true});
+      fetch(f.action,{method:'POST',body:new FormData(f),headers:{'X-Mind':'1'},credentials:'same-origin'})
+        .then(function(r){return r.json().then(function(j){return {ok:r.ok&&j.ok,msg:j.message}})})
+        .then(function(res){
+          mindToast(res.msg||'Done.',!res.ok);
+          if(res.ok&&item){
+            if(f.action.indexOf('/acknowledge/')>-1){btns.forEach(function(b){b.disabled=false});f.remove();
+              var o=item.querySelector('.owner');if(o)o.innerHTML='<b>You</b> have it · reminders continue until you close it';return}
+            if(f.action.indexOf('/reassign/')>-1){btns.forEach(function(b){b.disabled=false});return}
+            done(item);
+          } else btns.forEach(function(b){b.disabled=false});
+        })
+        .catch(function(){btns.forEach(function(b){b.disabled=false});mindToast("That didn't go through. Try again.",true)});
+    });
+  });
+  document.querySelectorAll('#queue .item').forEach(function(it){
+    it.addEventListener('click',function(e){if(e.target.closest('a,button,textarea,select,input'))return;focusItem(it,false)});
+    var ta=it.querySelector('textarea');if(ta)ta.addEventListener('focus',function(){focusItem(it,false)});
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target,typing=/TEXTAREA|INPUT|SELECT/.test(t.tagName);
+    if(typing){
+      if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&t.form&&t.form.hasAttribute('data-mind')){e.preventDefault();t.form.requestSubmit()}
+      if(e.key==='Escape'){t.blur()}
+      return;
+    }
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    var k=e.key.toLowerCase();
+    if(k==='j'){e.preventDefault();move(1)}
+    else if(k==='k'){e.preventDefault();move(-1)}
+    else if(!cur)return;
+    else if(k==='a'||k==='s'){var f=cur.querySelector('form[data-key="'+k+'"]');if(f){e.preventDefault();f.requestSubmit()}}
+    else if(k==='e'){var ta=cur.querySelector('textarea:not([readonly])');if(ta){e.preventDefault();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}
+    else if(k==='o'||k==='enter'){e.preventDefault();location.href=cur.dataset.open}
+  });
+  var first=items()[0];if(first)focusItem(first,false);
+})();
+</script>
 {% endblock %}

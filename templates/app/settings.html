@@ -1,48 +1,59 @@
 {% extends "app/base.html" %}
 {% block title %}Rules · {{ ws.name }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'inbox' ws.slug %}">← {{ ws.name }}</a></p>
-<h1>Rules and settings</h1>
-<p class="muted">Changes apply to the next comment the AI reviews. Every change is in the audit log.{% if not is_admin %} Only workspace admins can make changes.{% endif %}</p>
+<div class="pagehead"><div><span class="tag">{{ ws.name }}</span><h1>Rules</h1>
+  <p class="sub">Brief the AI the way you'd brief a new community manager. Changes apply to the next comment it reads, and every change goes in the log.{% if not is_admin %} Only admins can change them.{% endif %}</p></div></div>
 
-{% if is_admin %}<p><a href="{% url 'connect_screen' ws.slug %}">Connect Pages and Instagram →</a></p>{% endif %}
-
-<h2 id="rules">Rules</h2>
-<p class="muted">Write each rule the way you'd brief a new community manager. Rules shape the AI's decision and drafts, but they can never stop it escalating.</p>
+<div class="section"><span class="tag" id="rules">House rules · in order of importance</span><span class="line"></span></div>
+<div class="card" style="padding:6px 18px">
 {% for r in rules %}
-<div class="card" {% if not r.is_active %}style="opacity:.6"{% endif %}>
-  {% if is_admin %}
-  <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}
-    <input type="hidden" name="op" value="edit">
-    <label class="muted" for="rule-{{ r.pk }}">{% if r.is_active %}Rule{% else %}Off{% endif %}</label>
-    <textarea id="rule-{{ r.pk }}" name="text" dir="auto" style="min-height:60px">{{ r.text }}</textarea>
-    <div class="actions"><button>Save</button></div>
-  </form>
-  <div class="actions">
-    {% if r.is_active %}
-      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="up"><button>Move up</button></form>
-      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="down"><button>Move down</button></form>
-      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="toggle"><button class="danger">Turn off</button></form>
+  <div class="rule {% if not r.is_active %}off{% endif %}">
+    <span class="rnum">{% if r.is_active %}R{{ forloop.counter }}{% else %}Off{% endif %}</span>
+    {% if is_admin %}
+    <form method="post" action="{% url 'rule_update' ws.slug r.pk %}" class="rtext">{% csrf_token %}
+      <input type="hidden" name="op" value="edit">
+      <textarea name="text" dir="auto" rows="1" aria-label="Rule {{ forloop.counter }}" oninput="this.form.classList.add('dirty')">{{ r.text }}</textarea>
+      <button class="btn sm primary rsave">Save</button>
+    </form>
+    <div class="rops">
+      {% if r.is_active %}
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="up"><button class="btn ghost sm" title="Move up" aria-label="Move up">↑</button></form>
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="down"><button class="btn ghost sm" title="Move down" aria-label="Move down">↓</button></form>
+      {% endif %}
+      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="toggle"><button class="btn ghost sm">{% if r.is_active %}Turn off{% else %}Turn on{% endif %}</button></form>
+    </div>
     {% else %}
-      <form method="post" action="{% url 'rule_update' ws.slug r.pk %}">{% csrf_token %}<input type="hidden" name="op" value="toggle"><button>Turn on</button></form>
+    <div class="rtext text" dir="auto">{{ r.text }}</div>
     {% endif %}
   </div>
-  {% else %}
-  <div class="text" dir="auto">{{ r.text }}</div>{% if not r.is_active %}<div class="muted">Off</div>{% endif %}
-  {% endif %}
-</div>
 {% empty %}
-<p class="muted">No rules yet.</p>
+  <p class="dim" style="font-size:13px">No rules yet. The AI still follows the client's guidelines and past replies, and always escalates sensitive topics.</p>
 {% endfor %}
 {% if is_admin %}
-<form class="card" method="post" action="{% url 'rule_add' ws.slug %}">{% csrf_token %}
-  <label for="new-rule"><strong>Add a rule</strong></label>
-  <textarea id="new-rule" name="text" dir="auto" placeholder="e.g. Never discuss trip pricing or eligibility exceptions. Point people to the FAQ link instead."></textarea>
-  <div class="actions"><button class="primary">Add rule</button></div>
-</form>
+  <form method="post" action="{% url 'rule_add' ws.slug %}" class="rule add">{% csrf_token %}
+    <span class="rnum">+</span>
+    <div class="rtext"><textarea id="new-rule" name="text" dir="auto" rows="1" placeholder="Add a rule, e.g. Never discuss trip pricing. Point people to the FAQ instead."></textarea>
+    <button class="btn sm primary">Add</button></div>
+  </form>
 {% endif %}
+</div>
+<style>
+.rule{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}
+.rule.off{opacity:.5}
+.rnum{font-family:var(--eyebrow);font-size:10px;letter-spacing:.12em;color:var(--dim);padding-top:10px;font-weight:600}
+.rtext{display:flex;gap:8px;align-items:flex-start;margin:0}
+.rtext textarea{min-height:0;field-sizing:content;border-color:transparent;background:transparent;padding:8px 10px;font-size:13.5px}
+.rtext textarea:hover{border-color:var(--line2)} .rtext textarea:focus{border-color:var(--accent-line);background:var(--field)}
+.rule .rsave{display:none;margin-top:4px} .rule form.dirty .rsave{display:inline-flex}
+.rule.add .rtext textarea{border-color:var(--line2);background:var(--field)}
+.rule.add .rtext .btn{margin-top:4px}
+.rops{display:flex;gap:2px;padding-top:4px}
+.rops form{margin:0}
+@media(max-width:760px){.rule{grid-template-columns:28px 1fr}.rops{grid-column:2}}
+</style>
 
-<h2 id="test">Try the rules on a sample comment</h2>
+<div class="section" style="margin-top:30px"><span class="tag" id="test">Try them on a comment</span><span class="line"></span></div>
 <form class="card" method="post" action="{% url 'rule_test' ws.slug %}">{% csrf_token %}
   <p class="muted">Nothing is saved, posted or hidden. Each test uses one AI call.</p>
   <textarea name="text" dir="auto" placeholder="Paste a comment, in English or Hebrew" required>{{ test_text }}</textarea>
@@ -61,7 +72,7 @@
 </div>
 {% endif %}
 
-<h2 id="topics">Always escalate</h2>
+<div class="section" style="margin-top:30px"><span class="tag" id="topics">Always goes to a person</span><span class="line"></span></div>
 <p class="muted">Comments on these topics always go to a named person, whatever the rules say.</p>
 <div class="card">
   {% if global_topics %}<p class="muted">For every client:</p><ul>{% for t in global_topics %}<li>{{ t.name }}{% if t.description %}: {{ t.description }}{% endif %}</li>{% endfor %}</ul>{% endif %}
@@ -81,7 +92,7 @@
   {% endif %}
 </div>
 
-<h2 id="contacts">Escalation contacts</h2>
+<div class="section" style="margin-top:30px"><span class="tag" id="contacts">Who gets escalations</span><span class="line"></span></div>
 <div class="card">
   <table>
     <tr><th>Person</th><th>Role</th><th>Gets escalation emails</th></tr>
@@ -94,7 +105,7 @@
   {% if not members %}<p class="muted">No members yet. Add them in the admin.</p>{% endif %}
 </div>
 
-<h2 id="settings">Reminders and auto-approve</h2>
+<div class="section" style="margin-top:30px"><span class="tag" id="settings">Reminders and auto-approve</span><span class="line"></span></div>
 <form class="card" method="post" action="{% url 'settings_save' ws.slug %}">{% csrf_token %}
   <p><label>Email escalation contacts again if an escalation is still open after
      <input type="number" name="escalation_reminder_hours" value="{{ s.escalation_reminder_hours }}" min="0" max="168" style="width:5em" {% if not is_admin %}disabled{% endif %}> hours (0 = never)</label></p>

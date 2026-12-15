@@ -1,11 +1,10 @@
 {% extends "app/base.html" %}
 {% block title %}Connect Pages · {{ ws.name }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'workspace_settings' ws.slug %}">← Rules and settings</a></p>
-<h1>Connect Pages and Instagram</h1>
-<p class="muted">These are the Facebook Pages shared with mllnnl's business portfolio. Connecting a Page also connects the Instagram account linked to it. Connecting reads only; nothing is posted.</p>
+<div class="pagehead"><div><span class="tag">{{ ws.name }}</span><h1>Accounts</h1>
+<p class="sub">These are the Facebook Pages shared with mllnnl's business portfolio. Connecting a Page also connects the Instagram account linked to it. Connecting only reads; nothing is posted.</p></div></div>
 
-<h2>Connected to {{ ws.name }}</h2>
+<div class="section"><span class="tag">Connected to {{ ws.name }}</span><span class="line"></span></div>
 <div class="card">
   {% for a in assets %}
     <div class="row"><span>{{ a.get_kind_display }} · <strong>{{ a.name }}</strong></span>
@@ -19,7 +18,7 @@
   {% endif %}
 </div>
 
-<h2>Available</h2>
+<div class="section" style="margin-top:30px"><span class="tag">Available to connect</span><span class="line"></span></div>
 {% if error %}<p class="msg error">{{ error }}</p>{% endif %}
 {% if pages %}
 <form class="card" method="post">{% csrf_token %}

@@ -1,0 +1,9 @@
+<div class="meta">
+  <span class="who" dir="auto">{{ c.author_name|default:"(removed)" }}</span>
+  <span class="sep">·</span><span>{% if c.post.asset.kind == 'ig_account' %}Instagram{% elif c.post.asset.kind == 'fb_page' %}Facebook{% else %}{{ c.post.asset.get_kind_display }}{% endif %}{% if c.post.is_ad %} ad{% endif %}</span>
+  {% if c.post.is_ad and c.post.campaign_name %}<span class="sep">·</span><span class="dim">{{ c.post.campaign_name|truncatechars:40 }}</span>{% endif %}
+  <span class="sep">·</span><span title="{{ c.commented_at|date:'D j M Y, H:i' }}">{{ c.commented_at|timesince }} ago</span>
+  <span class="grow"></span>
+  {% if t %}<span class="pill {{ t.decision }}">{% if t.decision == 'reply' %}Reply{% elif t.decision == 'hide' %}Hide{% elif t.decision == 'escalate' %}Escalated{% else %}Leave{% endif %}{% if t.category %} · {{ t.category }}{% endif %}</span>
+  {% else %}<span class="pill">Not sorted yet</span>{% endif %}
+</div>

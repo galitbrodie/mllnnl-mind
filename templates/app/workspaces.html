@@ -1,15 +1,17 @@
 {% extends "app/base.html" %}
+{% block title %}Clients · mllnnl mind{% endblock %}
 {% block content %}
-<h1>Workspaces</h1>
+<div class="pagehead"><div><span class="tag">mllnnl mind</span><h1>Clients</h1></div></div>
 {% for conn in broken %}
-  <div class="card warn"><strong>{{ conn.workspace.name }}</strong>: {{ conn.get_platform_display }} connection is {{ conn.get_status_display|lower }}. {{ conn.last_error|truncatechars:160 }}</div>
+  <div class="msg error"><b>{{ conn.workspace.name }}</b>: the {{ conn.get_platform_display }} connection has {{ conn.get_status_display|lower }}. New comments won't arrive until it's reconnected.</div>
 {% endfor %}
 {% for ws in workspaces %}
-  <a class="card row" href="{% url 'inbox' ws.slug %}" style="text-decoration:none;color:inherit">
-    <div><strong>{{ ws.name }}</strong><div class="muted">{{ ws.organization }}</div></div>
-    <div class="muted">{{ ws.pending }} to approve · {{ ws.open_escalations }} escalated</div>
+  <a class="item" style="display:flex;align-items:center;gap:14px;text-decoration:none" href="{% url 'inbox' ws.slug %}">
+    <div style="flex:1"><div style="font-weight:600;font-size:15px">{{ ws.name }}</div>{% if ws.organization and ws.organization != ws.name %}<div class="dim" style="font-size:12px">{{ ws.organization }}</div>{% endif %}</div>
+    {% if ws.open_escalations %}<span class="pill escalate">{{ ws.open_escalations }} escalated</span>{% endif %}
+    {% if ws.pending %}<span class="pill solid">{{ ws.pending }} to approve</span>{% elif not ws.open_escalations %}<span class="dim" style="font-size:12px">All clear</span>{% endif %}
   </a>
 {% empty %}
-  <p class="muted">You're not a member of any workspace yet. Ask an admin to add you.</p>
+  <div class="empty"><div class="big">No clients yet</div>You're not on any client's team yet. Ask an admin to add you.</div>
 {% endfor %}
 {% endblock %}
