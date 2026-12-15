@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from django.conf import settings as dj_settings
 
-from meta.graph import GraphClient, GraphError, LiveActionsDisabled
+from meta.graph import GraphClient, GraphError, LiveActionsDisabled, inbox_allowed
 
 from . import ai
 from . import connect as connect_lib
@@ -234,6 +234,7 @@ def connect_screen(request, slug):
         "ws": ws, "pages": pages, "error": error, "has_open": any(not p["asset"] for p in pages),
         "assets": Asset.objects.filter(workspace=ws, is_active=True).order_by("kind", "name"),
         "live_allowed": dj_settings.LIVE_ACTIONS_ENABLED and ws.slug in dj_settings.LIVE_WORKSPACES,
+        "inbox_allowed": inbox_allowed(ws.slug),
     })
 
 
@@ -246,8 +247,8 @@ def live_comments_on(request, slug):
         names = connect_lib.turn_on_live_comments(ws, actor=request.user, client_factory=GRAPH)
         messages.success(request, "Live comments on for " + (", ".join(names) or "no Pages"))
     except LiveActionsDisabled:
-        messages.error(request, "Live actions are off for this workspace, so Meta wasn't contacted. "
-                                "Turn on LIVE_ACTIONS_ENABLED and add it to LIVE_WORKSPACES first.")
+        messages.error(request, "Comments aren't switched on for this workspace, so Meta wasn't contacted. "
+                                "Add it to INBOX_WORKSPACES first.")
     except GraphError as exc:
         messages.error(request, f"Meta returned an error: {exc}")
     return redirect(f"/w/{ws.slug}/settings/connect/")

@@ -56,7 +56,7 @@ def _asset(kind: str, external_id: str) -> Asset | None:
     return asset
 
 
-def _facebook_comment(page_id: str, v: dict) -> int:
+def _facebook_comment(page_id: str, v: dict, actor_label: str = "meta-webhook") -> int:
     asset = _asset(AssetKind.FACEBOOK_PAGE, page_id)
     if not asset:
         return 0
@@ -103,11 +103,11 @@ def _facebook_comment(page_id: str, v: dict) -> int:
         ),
     )
     if created:
-        audit("comment.received", workspace=asset.workspace, actor_label="meta-webhook", obj=comment, platform="facebook")
+        audit("comment.received", workspace=asset.workspace, actor_label=actor_label, obj=comment, platform="facebook")
     return int(created)
 
 
-def _instagram_comment(ig_account_id: str, entry: dict, v: dict) -> int:
+def _instagram_comment(ig_account_id: str, entry: dict, v: dict, actor_label: str = "meta-webhook") -> int:
     asset = _asset(AssetKind.INSTAGRAM_ACCOUNT, ig_account_id)
     if not asset:
         return 0
@@ -131,5 +131,70 @@ def _instagram_comment(ig_account_id: str, entry: dict, v: dict) -> int:
         ),
     )
     if created:
-        audit("comment.received", workspace=asset.workspace, actor_label="meta-webhook", obj=comment, platform="instagram")
+        audit("comment.received", workspace=asset.workspace, actor_label=actor_label, obj=comment, platform="instagram")
     return int(created)
+
+
+# --- The worker's check for new comments ---------------------------------------
+# Meta's webhooks can be missed (a Page not yet subscribed, an outage, the app in development mode).
+# The worker reads each Page's recent posts every few minutes and adds any comment it doesn't have.
+# It reuses the webhook code above, so a comment is stored the same way whichever way it arrives.
+
+
+def _fill_post(asset: Asset, post_id: str, caption: str, permalink: str, published) -> None:
+    if not post_id:
+        return
+    post, _ = Post.objects.get_or_create(asset=asset, external_id=post_id)
+    fields = []
+    if caption and not post.caption:
+        post.caption, fields = caption, fields + ["caption"]
+    if permalink and not post.permalink:
+        post.permalink, fields = permalink[:1000], fields + ["permalink"]
+    if published and not post.published_at:
+        post.published_at, fields = _ts(published), fields + ["published_at"]
+    if fields:
+        post.save(update_fields=fields)
+
+
+def ingest_facebook_feed(asset: Asset, posts: list[dict], *, since: datetime | None = None) -> int:
+    """Add comments from a Page feed read (GraphClient.page_feed_with_comments). Returns how many were new.
+    Comments older than `since` are skipped, so the first check doesn't pull in months of old comments."""
+    new = 0
+    with transaction.atomic():
+        for p in posts:
+            post_id = str(p.get("id", ""))
+            comments = (p.get("comments") or {}).get("data", [])
+            if not comments:
+                continue
+            _fill_post(asset, post_id, p.get("message", ""), p.get("permalink_url", ""), p.get("created_time"))
+            for c in comments:
+                if c.get("is_hidden") or (since and _ts(c.get("created_time")) < since):
+                    continue
+                new += _facebook_comment(asset.external_id, {
+                    "verb": "add", "post_id": post_id, "comment_id": str(c.get("id", "")),
+                    "from": c.get("from") or {}, "message": c.get("message", ""),
+                    "created_time": c.get("created_time"),
+                }, actor_label="comment-check")
+    return new
+
+
+def ingest_instagram_media(asset: Asset, media: list[dict], *, since: datetime | None = None) -> int:
+    """Add comments from an Instagram media read (GraphClient.ig_media_with_comments). Returns how many were new."""
+    new = 0
+    own = asset.name.lstrip("@").lower()
+    with transaction.atomic():
+        for m in media:
+            media_id = str(m.get("id", ""))
+            comments = (m.get("comments") or {}).get("data", [])
+            if not comments:
+                continue
+            _fill_post(asset, media_id, m.get("caption", ""), m.get("permalink", ""), m.get("timestamp"))
+            for c in comments:
+                if c.get("hidden") or (since and _ts(c.get("timestamp")) < since):
+                    continue
+                username = c.get("username", "")
+                sender = {"id": asset.external_id if username.lower() == own else "", "username": username}
+                new += _instagram_comment(asset.external_id, {"time": c.get("timestamp")}, {
+                    "id": str(c.get("id", "")), "media": {"id": media_id}, "from": sender, "text": c.get("text", ""),
+                }, actor_label="comment-check")
+    return new

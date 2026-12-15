@@ -8,15 +8,17 @@
 <div class="card">
   {% for a in assets %}
     <div class="between" style="padding:4px 0"><span>{{ a.get_kind_display }} · <strong>{{ a.name }}</strong></span>
-      {% if a.kind == 'fb_page' %}<span class="dim" style="font-size:12px">{% if a.webhooks_subscribed %}Comments arrive live{% else %}Comments are checked every few minutes{% endif %}</span>{% endif %}</div>
+      {% if a.kind == 'fb_page' %}<span class="dim" style="font-size:12px">{% if not inbox_allowed %}Not receiving comments yet{% elif a.webhooks_subscribed %}Comments arrive live{% else %}Comments are checked every few minutes{% endif %}</span>{% endif %}</div>
   {% empty %}<p class="muted">Nothing connected yet. Pick a Page below.</p>{% endfor %}
   {% if assets %}
-    {% if live_allowed %}
-    <form method="post" action="{% url 'live_comments_on' ws.slug %}" class="acts">{% csrf_token %}
-      <button class="btn primary">Turn on live comments</button>
-    </form>
+    {% if inbox_allowed %}
+      {% if not live_allowed %}<div class="owner" style="margin-top:14px">Test mode: comments come in and drafts are made, but nothing is posted, hidden or deleted.</div>{% endif %}
+      <form method="post" action="{% url 'live_comments_on' ws.slug %}" class="acts">{% csrf_token %}
+        <button class="btn {% if live_allowed %}primary{% else %}ghost{% endif %}">Turn on live comments</button>
+        <span class="dim" style="font-size:12px">Meta sends each new comment within seconds. Without it, mind checks every few minutes.</span>
+      </form>
     {% else %}
-    <div class="owner" style="margin-top:14px">Test mode: comments come in and drafts are made, but nothing is posted or hidden. Live comments are turned on when you give the go-ahead.</div>
+    <div class="owner" style="margin-top:14px">Comments aren't coming in for {{ ws.name }} yet. They start when you give the go-ahead.</div>
     {% endif %}
   {% endif %}
 </div>

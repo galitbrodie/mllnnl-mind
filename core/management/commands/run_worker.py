@@ -1,6 +1,7 @@
 import logging
 import time
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -18,10 +19,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, once=False, interval=10, **opts):
         last_daily = None
+        last_check = None
         while True:
             started = timezone.now()
-            counts = {
-                "webhooks_retried": jobs.retry_failed_webhooks(),
+            counts = {"webhooks_retried": jobs.retry_failed_webhooks()}
+            if last_check is None or (started - last_check).total_seconds() >= settings.COMMENT_CHECK_MINUTES * 60:
+                counts["comments_found"] = jobs.check_for_comments()
+                last_check = started
+            counts |= {
                 "triaged": jobs.triage_pending(),
                 "executed": jobs.execute_approved(),
                 "escalation_reminders": jobs.remind_escalations(),

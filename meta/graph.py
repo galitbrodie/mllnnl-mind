@@ -15,6 +15,12 @@ from django.conf import settings
 log = logging.getLogger(__name__)
 
 
+def inbox_allowed(slug: str) -> bool:
+    """May this workspace receive comments (webhook subscription and the worker's check)?"""
+    return bool(slug) and (slug in settings.INBOX_WORKSPACES
+                           or (settings.LIVE_ACTIONS_ENABLED and slug in settings.LIVE_WORKSPACES))
+
+
 class LiveActionsDisabled(Exception):
     """Raised when code tries to change something on Meta while the switch is off."""
 
@@ -155,7 +161,13 @@ class GraphClient:
         return self._write(comment_id, method="delete")
 
     def subscribe_page(self, page_id: str) -> dict:
-        return self._write(f"{page_id}/subscribed_apps", subscribed_fields="feed")
+        """Ask Meta to send this Page's comments to mind. Changes nothing anyone sees on the Page,
+        so it needs only the workspace in INBOX_WORKSPACES (or fully live), not the live switches."""
+        if not inbox_allowed(self.workspace or ""):
+            raise LiveActionsDisabled(f"Blocked subscribe for {page_id}: workspace '{self.workspace}' "
+                                      "is not in INBOX_WORKSPACES or LIVE_WORKSPACES")
+        return self._handle(self.http.post(f"{self.base}/{page_id}/subscribed_apps",
+                                           data=self._params({"subscribed_fields": "feed"})))
 
 
 def app_access_token() -> str:

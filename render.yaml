@@ -23,6 +23,9 @@ envVarGroups:
         value: "false"
       - key: LIVE_WORKSPACES
         value: ""
+      # Workspaces whose comments come in (read only). Set in the dashboard to the mllnnl test workspace.
+      - key: INBOX_WORKSPACES
+        sync: false
       - key: POLICY_DRAFT
         value: "true"
       - key: AI_MODEL
@@ -64,18 +67,18 @@ services:
           name: mllnnl-mind-db
           property: connectionString
 
-  # Worker: added at the test go-live (see docs/test-go-live.md). Uncomment then.
-  # # One worker on purpose: triage and sending run in a single loop, so nothing is sent twice.
-  # - type: worker
-  #   name: mllnnl-mind-worker
-  #   runtime: python
-  #   plan: starter
-  #   autoDeploy: false
-  #   buildCommand: pip install uv && uv sync --frozen --no-dev
-  #   startCommand: uv run python manage.py run_worker
-  #   envVars:
-  #     - fromGroup: mllnnl-mind-shared
-  #     - key: DATABASE_URL
-  #       fromDatabase:
-  #         name: mllnnl-mind-db
-  #         property: connectionString
+  # One worker on purpose: triage and sending run in a single loop, so nothing is sent twice.
+  # It also checks Pages for new comments every few minutes, in case a webhook is missed.
+  - type: worker
+    name: mllnnl-mind-worker
+    runtime: python
+    plan: starter
+    autoDeploy: false
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run python manage.py run_worker
+    envVars:
+      - fromGroup: mllnnl-mind-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mllnnl-mind-db
+          property: connectionString

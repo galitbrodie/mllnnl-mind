@@ -8,13 +8,13 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
-from meta.graph import GraphClient, GraphError, app_access_token
-from meta.ingest import process_event
+from meta.graph import GraphClient, GraphError, app_access_token, inbox_allowed
+from meta.ingest import ingest_facebook_feed, ingest_instagram_media, process_event
 from meta.models import WebhookEvent
 
 from . import notify, pipeline
 from .models import (
-    Action, ActionStatus, Comment, Connection, ConnectionStatus, CommentState, Escalation, EscalationStatus,
+    Action, ActionStatus, Asset, AssetKind, Comment, Connection, ConnectionStatus, CommentState, Escalation, EscalationStatus,
     WorkspaceSettings, audit,
 )
 
@@ -33,6 +33,30 @@ def retry_failed_webhooks(limit=100) -> int:
         except Exception as exc:
             WebhookEvent.objects.filter(pk=event.pk).update(error=str(exc)[:2000])
     return n
+
+
+COMMENT_CHECK_LOOKBACK = timedelta(days=3)
+
+
+def check_for_comments(client_factory=GraphClient, *, lookback=COMMENT_CHECK_LOOKBACK) -> int:
+    """Read recent posts on every Page and Instagram account in an inbox workspace and add any comment
+    mind doesn't have yet. Read only. Catches comments whose webhook never arrived."""
+    since = timezone.now() - lookback
+    new = 0
+    assets = (Asset.objects.filter(is_active=True, kind__in=[AssetKind.FACEBOOK_PAGE, AssetKind.INSTAGRAM_ACCOUNT])
+              .select_related("workspace"))
+    for asset in assets:
+        if not inbox_allowed(asset.workspace.slug) or not asset.access_token:
+            continue
+        client = client_factory(asset.access_token, workspace=asset.workspace.slug)
+        try:
+            if asset.kind == AssetKind.FACEBOOK_PAGE:
+                new += ingest_facebook_feed(asset, client.page_feed_with_comments(asset.external_id), since=since)
+            else:
+                new += ingest_instagram_media(asset, client.ig_media_with_comments(asset.external_id), since=since)
+        except GraphError as exc:
+            log.warning("Comment check failed for %s: %s", asset.name, exc)
+    return new
 
 
 def triage_pending(limit=25) -> int:

@@ -73,6 +73,15 @@ LIVE_ACTIONS_ENABLED = env_bool("LIVE_ACTIONS_ENABLED", False)
 # Comma-separated, e.g. "mllnnl-test". Empty = none. Add a client only after Galit's go-ahead.
 LIVE_WORKSPACES = [s.strip() for s in env("LIVE_WORKSPACES", "").split(",") if s.strip()]
 
+# Workspaces whose comments come in, before any live actions: their Pages may subscribe to Meta's
+# webhooks and the worker checks them for new comments every few minutes. Reading only; posting,
+# hiding and deleting still need both switches above. Comma-separated slugs, e.g. "mllnnl-test".
+# Live workspaces always count. Add a client only after Galit's go-ahead.
+INBOX_WORKSPACES = [s.strip() for s in env("INBOX_WORKSPACES", "").split(",") if s.strip()]
+# Minutes between the worker's checks for new comments (catches any webhook Meta didn't send).
+COMMENT_CHECK_MINUTES = int(env("COMMENT_CHECK_MINUTES", "3"))
+
+
 # The new two-pane inbox, while it's being tried out. Comma-separated usernames, or "*" for everyone.
 # Empty = everyone keeps the current inbox. Anyone can still open the other one with ?inbox=new / ?inbox=classic.
 NEW_INBOX_USERS = [s.strip() for s in env("NEW_INBOX_USERS", "").split(",") if s.strip()]
