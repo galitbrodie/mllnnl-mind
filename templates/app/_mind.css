@@ -205,3 +205,8 @@ main ul{padding-left:18px;color:var(--muted);font-size:13px}
 main p{font-size:13.5px}
 .mode .short{display:none}
 @media(max-width:760px){.mode .long{display:none}.mode .short{display:inline}}
+.login .google{display:flex;justify-content:center;gap:10px;width:100%;margin:14px 0 6px;text-decoration:none}
+.login .google svg{background:#fff;border-radius:50%;padding:2px;box-sizing:content-box}
+.login details.pw{margin-top:10px}
+.login details.pw summary{font-size:12px;color:var(--dim);cursor:pointer;text-align:center;list-style:none}
+.login details.pw[open] summary{margin-bottom:10px}

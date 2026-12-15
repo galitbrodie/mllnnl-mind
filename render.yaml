@@ -35,6 +35,11 @@ envVarGroups:
         value: mind.mlln.nl
       - key: CSRF_TRUSTED_ORIGINS
         value: https://mind.mlln.nl
+      # Sign in with Google: created in Google Cloud, pasted into Render by hand.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: PUBLIC_BASE_URL
         value: https://mind.mlln.nl
       # Secrets are added by hand on the group's page in the Render dashboard, never here:

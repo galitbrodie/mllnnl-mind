@@ -3,6 +3,8 @@ from django.http import JsonResponse
 from django.urls import include, path
 from django.views.generic import TemplateView
 
+from core import google_auth
+
 
 def health(request):
     return JsonResponse({"ok": True})
@@ -20,6 +22,8 @@ urlpatterns = [
     path("healthz", health),
     path("meta/", include("meta.urls")),
     path("w/", include("core.urls")),
+    path("accounts/google/", google_auth.start, name="google_start"),
+    path("accounts/google/callback/", google_auth.callback, name="google_callback"),
     path("accounts/", include("django.contrib.auth.urls")),
     path("admin/", admin.site.urls),
 ]

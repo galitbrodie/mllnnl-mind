@@ -176,6 +176,10 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/accounts/login/"
+
+# Sign in with Google (optional). Secret: .env / Render only.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET")
 LOGIN_REDIRECT_URL = "/w/"
 
 if not DEBUG:

@@ -8,6 +8,7 @@ def site(request):
         "POLICY_UPDATED": "December 8, 2026",
         "LIVE_ACTIONS_ENABLED": settings.LIVE_ACTIONS_ENABLED,
         "POLICY_DRAFT": settings.POLICY_DRAFT,
+        "GOOGLE_SIGNIN": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
     }
 
 
