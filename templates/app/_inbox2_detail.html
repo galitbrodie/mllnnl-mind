@@ -1,0 +1,80 @@
+{% load mind %}{% with t=r.t a=r.pending esc=r.esc failed=r.failed %}
+<div class="d-in" data-pk="{{ c.pk }}">
+  <a class="back" href="{% url 'inbox' ws.slug %}">← Back</a>
+
+  {% if esc %}
+  <div class="state urgent"><span class="dot filled"></span>
+    <div><b>Needs a person{% if esc.reason %} · {{ esc.reason }}{% endif %}</b>
+      <div>{% if esc.acknowledged_by %}{{ esc.acknowledged_by.get_full_name|default:esc.acknowledged_by.get_username }} has it{% elif esc.assignee %}Waiting for {{ esc.assignee.get_full_name|default:esc.assignee.get_username }}{% if esc.notified_at %}, emailed{% endif %}{% else %}Nobody has it yet{% endif %} · open {{ esc.created_at|ago }}</div>
+      {% if r.away %}<div class="away">Nobody has picked this up in {{ esc.created_at|ago }}. Pass it to someone who's around.</div>{% endif %}
+    </div>
+  </div>
+  {% elif r.kind == 'failed' %}
+  <div class="state"><span class="dot filled"></span>
+    <div><b>This didn't go through</b><div>Meta said: {{ failed.error|default:"no reason given"|truncatechars:220 }}</div></div>
+    {% if can_approve %}<form method="post" action="{% url 'inbox2_retry' ws.slug failed.pk %}" data-mind data-done="remove">{% csrf_token %}<button class="btn sm">Try again</button></form>{% endif %}
+  </div>
+  {% elif c.assigned_to %}
+  <div class="state"><span class="dot {% if r.mine %}filled{% else %}outline{% endif %}"></span>
+    <div><b>{% if r.mine %}{{ c.assigned_by.get_full_name|default:c.assigned_by.get_username|default:"A teammate" }} asked you to approve this{% else %}Waiting on {{ c.assigned_to.get_full_name|default:c.assigned_to.get_username }} to approve{% endif %}</b> · {{ c.assigned_at|ago }}
+      {% if c.assign_note %}<div class="note">“{{ c.assign_note }}”</div>{% endif %}
+      {% if r.away %}<div class="away">{{ c.assigned_to.get_full_name|default:c.assigned_to.get_username }} hasn't got to this in {{ c.assigned_at|ago }}. You can give it to someone else below.</div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ctx">
+    <div class="cap"><span class="tag">{{ c.post.asset.get_kind_display }}{% if c.post.is_ad %} ad{% if c.post.campaign_name %} · {{ c.post.campaign_name }}{% endif %}{% endif %}</span>
+      {% if c.post.caption %}<div dir="auto">{{ c.post.caption|truncatechars:180 }}</div>{% endif %}
+      {% if c.post.permalink %}<a class="dim" href="{{ c.post.permalink }}" target="_blank" rel="noopener">Open the post ↗</a>{% endif %}</div>
+  </div>
+
+  <div class="thread">
+    {% if c.parent %}<div class="msg old"><div class="av">{{ c.parent.author_name|slice:":1"|default:"·" }}</div><div><div class="by"><b>{{ c.parent.author_name|default:"Someone" }}</b> · {{ c.parent.commented_at|ago }}</div><div class="x" dir="auto">{{ c.parent.text|default:"(text removed)" }}</div></div></div>{% endif %}
+    <div class="msg"><div class="av">{{ c.author_name|slice:":1"|default:"·" }}</div><div><div class="by"><b>{{ c.author_name|default:"Someone" }}</b> · {{ c.commented_at|ago }}{% if c.state != 'visible' %} · {{ c.get_state_display|lower }}{% endif %}</div><div class="x" dir="auto">{{ c.text|default:"(text removed)" }}</div></div></div>
+    {% for rep in replies %}<div class="msg old reply"><div class="av">{{ rep.author_name|slice:":1"|default:"·" }}</div><div><div class="by"><b>{% if rep.is_from_brand %}{{ c.post.asset.name }}{% else %}{{ rep.author_name|default:"Someone" }}{% endif %}</b> · {{ rep.commented_at|ago }}</div><div class="x" dir="auto">{{ rep.text }}</div></div></div>{% endfor %}
+  </div>
+
+  {% if a %}
+  <form class="compose" method="post" action="{% url 'action_approve' ws.slug a.pk %}" data-mind data-done="remove" id="send-form">{% csrf_token %}
+    <div class="ch">{% if a.type == 'reply' %}Reply as <b>{{ c.post.asset.name }}</b>{% elif a.type == 'hide' %}The AI suggests hiding this{% elif a.type == 'delete' %}Asked to delete this{% else %}Suggested: {{ a.get_type_display|lower }}{% endif %}
+      <span class="grow"></span>{% if t %}<span class="pill">{{ t.category|default:t.decision }}{% if t.confidence is not None %} · {% widthratio t.confidence 1 100 %}%{% endif %}</span>{% endif %}</div>
+    {% if a.type == 'reply' %}<textarea name="final_text" dir="auto" aria-label="Reply text" {% if not can_approve and not is_editor %}readonly{% endif %}>{{ a.final_text|default:a.draft.text }}</textarea>{% endif %}
+    {% if r.low and t.rationale %}<div class="why">Not sure about this one: {{ t.rationale }}</div>{% endif %}
+    <div class="cf">
+      {% if can_approve %}
+        <button class="btn primary" data-key="a">{% if a.type == 'reply' %}Send{% elif a.type == 'hide' %}Hide{% elif a.type == 'delete' %}Delete{% else %}Approve{% endif %} <kbd>A</kbd></button>
+      {% endif %}
+      {% if is_editor %}<button type="button" class="btn primary" data-open-ask>Ask to approve</button>{% endif %}
+    </div>
+  </form>
+  {% elif not esc and r.kind != 'failed' %}
+  <div class="dim" style="margin-top:14px;font-size:12.5px">{% if sending %}Approved{% if live %}, going out now{% else %}. Test mode, so nothing is sent{% endif %}.{% else %}Nothing waiting on this one.{% endif %}</div>
+  {% endif %}
+
+  <div class="acts2">
+    {% if can_approve and a %}
+      <form method="post" action="{% url 'action_reject' ws.slug a.pk %}" data-mind data-done="remove">{% csrf_token %}<button class="btn" data-key="s">Skip <kbd>S</kbd></button></form>
+    {% endif %}
+    {% if can_approve and c.state == 'visible' and a.type != 'hide' %}
+      <form method="post" action="{% url 'inbox2_batch' ws.slug %}" data-mind data-done="remove">{% csrf_token %}<input type="hidden" name="verb" value="hide"><input type="hidden" name="ids" value="{{ c.pk }}"><button class="btn" data-key="h">Hide <kbd>H</kbd></button></form>
+    {% endif %}
+    {% if can_approve and c.state != 'deleted' %}<button type="button" class="btn ghost" data-delete="{{ c.pk }}">Delete…</button>{% endif %}
+    {% if esc and can_approve %}
+      {% if esc.acknowledged_by_id != user.pk %}<form method="post" action="{% url 'escalation_acknowledge' ws.slug esc.pk %}" data-mind data-done="reload">{% csrf_token %}<button class="btn {% if not a %}primary{% endif %}">I've got this</button></form>{% endif %}
+      <a class="btn ghost" href="{% url 'comment' ws.slug c.pk %}">Close it with a note</a>
+    {% endif %}
+    <span class="grow"></span>
+    {% if a and not is_editor or c.assigned_to or esc %}{% if approvers %}<button type="button" class="btn ghost sm" data-open-ask>{% if esc %}Pass on{% elif c.assigned_to %}Give to someone else{% else %}Ask someone{% endif %}</button>{% endif %}{% endif %}
+    <a class="btn ghost sm" href="{% url 'comment' ws.slug c.pk %}">History</a>
+  </div>
+
+  {% if approvers %}
+  <form class="ask" method="post" action="{% if esc %}{% url 'escalation_reassign' ws.slug esc.pk %}{% else %}{% url 'inbox2_assign' ws.slug c.pk %}{% endif %}" data-mind data-done="{% if esc %}reload{% else %}remove-unless-mine{% endif %}" hidden>{% csrf_token %}
+    <label>{% if esc %}Pass to{% else %}Ask{% endif %} <select name="member">{% for mm in approvers %}<option value="{{ mm.pk }}">{{ mm.user.get_full_name|default:mm.user.get_username }} · {{ mm.get_role_display }}</option>{% endfor %}</select></label>
+    {% if not esc %}<input type="text" name="note" placeholder="A note for them (optional)" maxlength="300"><input type="hidden" name="final_text" value="">{% endif %}
+    <button class="btn primary sm">{% if esc %}Pass on{% else %}Ask to approve{% endif %}</button>
+  </form>
+  {% endif %}
+</div>
+{% endwith %}

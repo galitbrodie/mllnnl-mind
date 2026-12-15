@@ -251,3 +251,31 @@ def live_comments_on(request, slug):
     except GraphError as exc:
         messages.error(request, f"Meta returned an error: {exc}")
     return redirect(f"/w/{ws.slug}/settings/connect/")
+
+
+# --- AI accuracy check -------------------------------------------------------------
+
+
+@login_required
+def accuracy_view(request, slug, pk=None):
+    from . import accuracy
+    from .models import AccuracyRun
+
+    ws, m = _membership(request, slug)
+    _require_admin(request, m)
+    runs = AccuracyRun.objects.filter(workspace=ws)
+    run = get_object_or_404(runs, pk=pk) if pk else runs.first()
+    if run and request.method == "POST":
+        labels = {k[6:]: v for k, v in request.POST.items() if k.startswith("label_")}
+        for item in run.items:
+            if item["id"] in labels and labels[item["id"]] in ("",) + tuple(accuracy.LABELS):
+                item["label"] = labels[item["id"]]
+        run.summary = accuracy.summarize(run.items)
+        run.save(update_fields=["items", "summary", "updated_at"])
+        audit("accuracy.labelled", workspace=ws, actor=request.user, obj=run,
+              labelled=sum(1 for i in run.items if i.get("label")))
+        messages.success(request, "Saved. The numbers below now include your answers.")
+        return redirect("accuracy_run", slug=ws.slug, pk=run.pk)
+    return render(request, "app/accuracy.html", {
+        "ws": ws, "m": m, "run": run, "runs": runs[:10], "labels": accuracy.LABELS,
+    })

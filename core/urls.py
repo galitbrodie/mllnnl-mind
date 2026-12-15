@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import settings_views as sv
-from . import views
+from . import inbox2, views
 
 urlpatterns = [
     path("", views.workspaces, name="workspaces"),
@@ -24,4 +24,10 @@ urlpatterns = [
     path("<slug:slug>/settings/save/", sv.settings_save, name="settings_save"),
     path("<slug:slug>/settings/connect/", sv.connect_screen, name="connect_screen"),
     path("<slug:slug>/settings/connect/live/", sv.live_comments_on, name="live_comments_on"),
+    path("<slug:slug>/inbox/<int:pk>/", inbox2.detail, name="inbox2_detail"),
+    path("<slug:slug>/inbox/batch/", inbox2.batch, name="inbox2_batch"),
+    path("<slug:slug>/inbox/<int:pk>/assign/", inbox2.assign, name="inbox2_assign"),
+    path("<slug:slug>/inbox/actions/<int:pk>/retry/", inbox2.retry, name="inbox2_retry"),
+    path("<slug:slug>/accuracy/", sv.accuracy_view, name="accuracy"),
+    path("<slug:slug>/accuracy/<int:pk>/", sv.accuracy_view, name="accuracy_run"),
 ]

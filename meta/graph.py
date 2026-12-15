@@ -30,7 +30,31 @@ class GraphError(Exception):
         return self.code in (190, 102)
 
 
+def usage_percent(headers) -> int:
+    """The highest rate-limit use Meta reports in its usage headers, 0-100."""
+    import json
+    worst = 0
+    for name in ("x-app-usage", "x-page-usage", "x-business-use-case-usage", "x-ad-account-usage"):
+        raw = headers.get(name)
+        if not raw:
+            continue
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            continue
+        blocks = [b for v in data.values() for b in (v if isinstance(v, list) else [v])] \
+            if name == "x-business-use-case-usage" else [data]
+        for b in blocks:
+            if isinstance(b, dict):
+                for k in ("call_count", "total_cputime", "total_time"):
+                    if isinstance(b.get(k), (int, float)):
+                        worst = max(worst, int(b[k]))
+    return worst
+
+
 class GraphClient:
+    last_usage = 0
+
     def __init__(self, access_token: str, *, http: httpx.Client | None = None, workspace: str | None = None):
         self.token = access_token
         self.workspace = workspace  # slug; writes are allowed only for slugs in LIVE_WORKSPACES
@@ -49,6 +73,7 @@ class GraphClient:
         return params
 
     def _handle(self, resp: httpx.Response) -> dict:
+        self.last_usage = usage_percent(resp.headers)
         data = resp.json() if resp.content else {}
         if resp.status_code >= 400 or "error" in data:
             err = data.get("error", {})
@@ -61,12 +86,15 @@ class GraphClient:
     def get(self, path: str, **params) -> dict:
         return self._handle(self.http.get(f"{self.base}/{path.lstrip('/')}", params=self._params(params)))
 
-    def _write(self, path: str, **data) -> dict:
+    def _write(self, path: str, method: str = "post", **data) -> dict:
         if not settings.LIVE_ACTIONS_ENABLED:
             raise LiveActionsDisabled(f"Blocked write to {path}: LIVE_ACTIONS_ENABLED is off")
         if not self.workspace or self.workspace not in settings.LIVE_WORKSPACES:
             raise LiveActionsDisabled(f"Blocked write to {path}: workspace '{self.workspace}' is not in LIVE_WORKSPACES")
-        return self._handle(self.http.post(f"{self.base}/{path.lstrip('/')}", data=self._params(data)))
+        url = f"{self.base}/{path.lstrip('/')}"
+        if method == "delete":
+            return self._handle(self.http.delete(url, params=self._params(data)))
+        return self._handle(self.http.post(url, data=self._params(data)))
 
     # --- reads ------------------------------------------------------------------
 
@@ -93,6 +121,21 @@ class GraphClient:
     def ig_media(self, media_id: str) -> dict:
         return self.get(media_id, fields="id,caption,permalink,timestamp")
 
+    def page_feed_with_comments(self, page_id: str, *, since: int | None = None, posts: int = 25) -> list[dict]:
+        """Recent Page posts with their top-level comments and who replied to each (read only)."""
+        params = {"fields": "id,message,permalink_url,created_time,"
+                            "comments.limit(100){id,message,from,created_time,is_hidden,comments.limit(25){from}}",
+                  "limit": posts}
+        if since:
+            params["since"] = since
+        return self.get(f"{page_id}/feed", **params).get("data", [])
+
+    def ig_media_with_comments(self, ig_id: str, *, posts: int = 25) -> list[dict]:
+        """Recent Instagram posts with their comments and who replied to each (read only)."""
+        return self.get(f"{ig_id}/media", fields="id,caption,permalink,timestamp,"
+                        "comments.limit(100){id,text,username,timestamp,hidden,replies{username}}",
+                        limit=posts).get("data", [])
+
     # --- writes (guarded) ----------------------------------------------------
 
     def fb_reply(self, comment_id: str, message: str) -> dict:
@@ -106,6 +149,10 @@ class GraphClient:
 
     def ig_set_hidden(self, comment_id: str, hidden: bool) -> dict:
         return self._write(comment_id, hide="true" if hidden else "false")
+
+    def delete_comment(self, comment_id: str) -> dict:
+        """Delete a Facebook or Instagram comment. Can't be undone."""
+        return self._write(comment_id, method="delete")
 
     def subscribe_page(self, page_id: str) -> dict:
         return self._write(f"{page_id}/subscribed_apps", subscribed_fields="feed")

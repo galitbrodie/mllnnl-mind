@@ -128,6 +128,7 @@ def approve(action: Action, user, final_text: str = "") -> Action:
     action.approved_by = user
     action.approved_at = timezone.now()
     action.save()
+    _clear_assignment(action.comment)
     audit("action.approved", workspace=ws, actor=user, obj=action, type=action.type,
           draft=action.draft.text if action.draft else "", final_text=action.final_text,
           edited=action.was_edited)
@@ -144,8 +145,93 @@ def reject(action: Action, user, note: str = "") -> Action:
     _require_approver(user, ws)
     action.status = ActionStatus.REJECTED
     action.save()
+    _clear_assignment(action.comment)
     audit("action.rejected", workspace=ws, actor=user, obj=action, note=note)
     return action
+
+
+def _clear_assignment(comment: Comment) -> None:
+    if comment.assigned_to_id:
+        comment.assigned_to = None
+        comment.assigned_at = None
+        comment.save(update_fields=["assigned_to", "assigned_at"])
+
+
+@transaction.atomic
+def ask_to_approve(comment: Comment, user, to_user, note: str = "", text: str = "") -> Comment:
+    """An editor (or anyone) hands a comment to a teammate who can approve. Their edit to the draft is kept."""
+    ws = comment.post.asset.workspace
+    m = Membership.objects.filter(workspace=ws, user=user).first()
+    if not user.is_superuser and not (m and m.role != "viewer"):
+        raise PermissionDenied("Viewers can't hand comments on.")
+    target = Membership.objects.filter(workspace=ws, user=to_user).first()
+    if not (target and target.can_approve):
+        raise PermissionDenied("Pick someone on this client's team who can approve.")
+    pending = comment.actions.filter(status=ActionStatus.PENDING).select_related("draft").first()
+    text = (text or "").strip()
+    if pending and pending.type == ActionType.REPLY and text and (not pending.draft or text != pending.draft.text.strip()):
+        pending.draft = Draft.objects.create(comment=comment, text=text, model="human")
+        pending.save(update_fields=["draft"])
+    elif not pending and text:
+        create_manual_action(comment, user, ActionType.REPLY, text)
+    comment.assigned_to = to_user
+    comment.assigned_by = user
+    comment.assign_note = note.strip()[:1000]
+    comment.assigned_at = timezone.now()
+    comment.save(update_fields=["assigned_to", "assigned_by", "assign_note", "assigned_at"])
+    audit("comment.assigned", workspace=ws, actor=user, obj=comment, to=to_user.get_username(), note=comment.assign_note)
+    return comment
+
+
+BATCH_VERBS = ("approve", "skip", "hide", "delete")
+
+
+def batch_act(ws, user, comments, verb: str) -> dict:
+    """Approve, skip, hide or delete several comments at once. A person approves the whole batch here;
+    the worker then sends it to Meta at a steady pace. Returns what happened to each."""
+    import uuid
+
+    _require_approver(user, ws)
+    if verb not in BATCH_VERBS:
+        raise ValueError("Unknown batch action")
+    batch = uuid.uuid4().hex[:12]
+    done, skipped = [], []
+    for c in comments:
+        pending = next((a for a in c.actions.all() if a.status == ActionStatus.PENDING), None)
+        try:
+            with transaction.atomic():
+                if verb == "approve":
+                    if not pending:
+                        skipped.append((c.pk, "nothing to approve"))
+                        continue
+                    action = approve(pending, user)
+                elif verb == "skip":
+                    if pending:
+                        reject(pending, user, "skipped in a batch")
+                    else:
+                        skipped.append((c.pk, "nothing waiting"))
+                        continue
+                    action = pending
+                else:
+                    type_ = ActionType.HIDE if verb == "hide" else ActionType.DELETE
+                    if verb == "hide" and c.state == CommentState.HIDDEN:
+                        skipped.append((c.pk, "already hidden"))
+                        continue
+                    if c.state == CommentState.DELETED:
+                        skipped.append((c.pk, "already deleted"))
+                        continue
+                    if pending and pending.type != type_:
+                        reject(pending, user, f"replaced by {verb} in a batch")
+                    action = pending if pending and pending.type == type_ else Action.objects.create(comment=c, type=type_)
+                    approve(action, user)
+                action.batch = batch
+                action.save(update_fields=["batch"])
+                done.append(c.pk)
+        except (ValueError, PermissionDenied) as exc:
+            skipped.append((c.pk, str(exc)))
+    audit("batch.approved", workspace=ws, actor=user, verb=verb, batch=batch, count=len(done),
+          skipped=len(skipped))
+    return {"batch": batch, "done": done, "skipped": skipped}
 
 
 @transaction.atomic
@@ -233,6 +319,8 @@ def execute_action(action: Action, client_factory=GraphClient) -> Action:
         elif action.type in (ActionType.HIDE, ActionType.UNHIDE):
             fn = client.ig_set_hidden if is_ig else client.fb_set_hidden
             result = fn(comment.external_id, action.type == ActionType.HIDE)
+        elif action.type == ActionType.DELETE:
+            result = client.delete_comment(comment.external_id)
         else:
             return action
     except LiveActionsDisabled:  # second line of defence inside the Graph client
@@ -255,6 +343,7 @@ def execute_action(action: Action, client_factory=GraphClient) -> Action:
         audit("action.failed", workspace=ws, actor_label="system", obj=action, error=action.error)
         return action
 
+    action.usage = getattr(client, "last_usage", 0)  # read by the worker to slow down
     action.status = ActionStatus.POSTED
     action.executed_at = timezone.now()
     action.platform_result_id = str(result.get("id", "")) if isinstance(result, dict) else ""
@@ -265,6 +354,9 @@ def execute_action(action: Action, client_factory=GraphClient) -> Action:
         comment.save(update_fields=["state"])
     elif action.type == ActionType.UNHIDE:
         comment.state = CommentState.VISIBLE
+        comment.save(update_fields=["state"])
+    elif action.type == ActionType.DELETE:
+        comment.state = CommentState.DELETED
         comment.save(update_fields=["state"])
     audit("action.executed", workspace=ws, actor_label="system", obj=action, type=action.type,
           platform_result_id=action.platform_result_id)

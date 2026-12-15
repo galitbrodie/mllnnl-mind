@@ -38,8 +38,10 @@ def rail(request):
             "rail_todo": pending + escalated,
             "rail_escalated": escalated,
             "rail_can_manage": user.is_superuser or bool(m and m.can_approve),
+            "rail_is_admin": user.is_superuser or bool(m and m.role == "admin"),
             "rail_broken": Connection.objects.filter(workspace=ws).exclude(status="active").exists(),
             "rail_on": "connect" if name.startswith("connect") or name == "live_comments_on"
-            else "rules" if name in ("workspace_settings",) else "inbox",
+            else "rules" if name in ("workspace_settings",)
+            else "accuracy" if name.startswith("accuracy") else "inbox",
         })
     return ctx

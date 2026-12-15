@@ -161,7 +161,7 @@ class Post(TimeStamped):
 class CommentState(models.TextChoices):
     VISIBLE = "visible", "Visible"
     HIDDEN = "hidden", "Hidden"
-    DELETED = "deleted", "Deleted by author or platform"
+    DELETED = "deleted", "Deleted"
 
 
 class Comment(TimeStamped):
@@ -177,6 +177,13 @@ class Comment(TimeStamped):
     state = models.CharField(max_length=20, choices=CommentState.choices, default=CommentState.VISIBLE)
     is_from_brand = models.BooleanField(default=False, help_text="Posted by the client account itself")
     redacted_at = models.DateTimeField(null=True, blank=True)
+    # Handing a comment to a teammate to approve ("Ask to approve"). An escalation is the urgent version.
+    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="assigned_comments")
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")
+    assign_note = models.TextField(blank=True)
+    assigned_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = [("post", "external_id")]
@@ -230,6 +237,7 @@ class ActionType(models.TextChoices):
     REPLY = "reply", "Reply"
     HIDE = "hide", "Hide"
     UNHIDE = "unhide", "Unhide"
+    DELETE = "delete", "Delete"
     SKIP = "skip", "Skip"
 
 
@@ -257,6 +265,7 @@ class Action(TimeStamped):
     executed_at = models.DateTimeField(null=True, blank=True)
     platform_result_id = models.CharField(max_length=100, blank=True)
     error = models.TextField(blank=True)
+    batch = models.CharField(max_length=40, blank=True, db_index=True, help_text="Set when approved as part of a batch")
 
     @property
     def was_edited(self) -> bool:
@@ -379,3 +388,23 @@ class DeletionRequest(TimeStamped):
     status = models.CharField(max_length=20, default="received")
     completed_at = models.DateTimeField(null=True, blank=True)
     records_redacted = models.PositiveIntegerField(default=0)
+
+
+# --- AI accuracy check ----------------------------------------------------------
+
+
+class AccuracyRun(TimeStamped):
+    """One read-only check of the AI against comments a workspace already handled.
+
+    items: one dict per comment: platform, text, permalink, ai {decision, category,
+    confidence, draft, rationale}, actual ("replied" | "hidden" | "none": what the
+    account itself did), label (what a person says should have happened, or "").
+    """
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="accuracy_runs")
+    params = models.JSONField(default=dict)
+    items = models.JSONField(default=list)
+    summary = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-created_at"]

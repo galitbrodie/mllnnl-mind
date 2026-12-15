@@ -73,6 +73,10 @@ LIVE_ACTIONS_ENABLED = env_bool("LIVE_ACTIONS_ENABLED", False)
 # Comma-separated, e.g. "mllnnl-test". Empty = none. Add a client only after Galit's go-ahead.
 LIVE_WORKSPACES = [s.strip() for s in env("LIVE_WORKSPACES", "").split(",") if s.strip()]
 
+# The new two-pane inbox, while it's being tried out. Comma-separated usernames, or "*" for everyone.
+# Empty = everyone keeps the current inbox. Anyone can still open the other one with ?inbox=new / ?inbox=classic.
+NEW_INBOX_USERS = [s.strip() for s in env("NEW_INBOX_USERS", "").split(",") if s.strip()]
+
 # --- AI ---------------------------------------------------------------------
 # Credentials: ANTHROPIC_API_KEY in the environment (never in this file).
 AI_MODEL = env("AI_MODEL", "claude-opus-5-5")

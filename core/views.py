@@ -60,6 +60,9 @@ OPEN_ESC = [EscalationStatus.OPEN, EscalationStatus.ACKNOWLEDGED]
 @login_required
 def inbox(request, slug):
     ws, m = _membership(request, slug)
+    from . import inbox2
+    if inbox2.wants_new_inbox(request):
+        return inbox2.render_inbox(request, ws, m, _can_approve(request, m))
     tab = request.GET.get("tab", "todo")
     tab = LEGACY_TABS.get(tab, tab)
     if tab not in TABS:

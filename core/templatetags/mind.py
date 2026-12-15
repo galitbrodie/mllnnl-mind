@@ -36,3 +36,10 @@ def actor_label(e) -> str:
     if e.actor:
         return e.actor.get_full_name() or e.actor.get_username()
     return ACTOR_LABELS.get(e.actor_label, e.actor_label or "mllnnl mind")
+
+
+@register.filter
+def ago(when) -> str:
+    """Short age for lists: now, 5m, 3h, 2d, Dec 3."""
+    from core.inbox2 import short_age
+    return short_age(when)

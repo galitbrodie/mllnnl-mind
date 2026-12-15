@@ -12,7 +12,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-39.97 -25.32 336 336'><rect x='-39.97' y='-25.32' width='336' height='336' fill='%23000'/><path d='M0 142.678C0 100.227 34.3915 65.8145 76.8156 65.8145C96.4896 65.8145 114.436 73.2154 128.026 85.3865C141.616 73.2154 159.562 65.8145 179.236 65.8145C221.661 65.8145 256.052 100.227 256.052 142.678V219.542H204.842V142.678C204.842 128.528 193.378 117.057 179.236 117.057C165.095 117.057 153.631 128.528 153.631 142.678V219.542H102.421V142.678C102.421 128.528 90.9568 117.057 76.8156 117.057C62.6743 117.057 51.2104 128.528 51.2104 142.678V219.542H0V142.678Z' fill='%23EDEDE7'/></svg>">
   <style>{% include "app/_mind.css" %}</style>
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
 {% block shell %}
 <div class="app">
   <header class="top">
@@ -46,6 +46,12 @@
         <span class="ri"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
         <span class="rl">Accounts</span>{% if rail_broken %}<span class="badge hot">!</span>{% endif %}
       </a>
+      {% if rail_is_admin %}
+      <a class="railbtn {% if rail_on == 'accuracy' %}on{% endif %}" href="{% url 'accuracy' rail_ws.slug %}">
+        <span class="ri"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <span class="rl">AI check</span>
+      </a>
+      {% endif %}
       <a class="railbtn" href="{% url 'audit_export' rail_ws.slug %}">
         <span class="ri"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
         <span class="rl">Export log</span>
@@ -60,7 +66,7 @@
     {% endif %}
   </nav>
 
-  <main>
+  <main class="{% block mainclass %}{% endblock %}">
     {% for message in messages %}<div class="msg {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>

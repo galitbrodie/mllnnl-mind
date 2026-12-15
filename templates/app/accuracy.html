@@ -1,0 +1,64 @@
+{% extends "app/base.html" %}
+{% block title %}AI check · {{ ws.name }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><span class="tag">{{ ws.name }}</span><h1>How good is the AI?</h1>
+  <p class="sub">The AI looked at comments this account already handled and said what it would have done. Nothing was posted or hidden. Tell it what you would have done, and the numbers below show how far it can be trusted with batches.</p></div></div>
+
+{% if not run %}
+  <div class="empty"><div class="big">No check run yet</div>
+    An admin runs it from the Render shell:<br><code>uv run python manage.py ai_accuracy_check {{ ws.slug }}</code></div>
+{% else %}
+{% with s=run.summary %}
+<div class="acc-stats">
+  <div class="card"><div class="tag">Comments checked</div><div class="num">{{ s.total }}</div><div class="dim">last {{ run.params.days }} days · {{ run.created_at|date:"D j M, H:i" }}</div></div>
+  <div class="card"><div class="tag">Matched what the account did</div><div class="num">{% if s.vs_account.pct is not None %}{{ s.vs_account.pct }}%{% else %}–{% endif %}</div><div class="dim">{{ s.vs_account.agree }} of {{ s.vs_account.count }}{% if s.escalated %} · {{ s.escalated }} sent to a person{% endif %}</div></div>
+  <div class="card"><div class="tag">Matched your answers</div><div class="num">{% if s.vs_labels.pct is not None %}{{ s.vs_labels.pct }}%{% else %}–{% endif %}</div><div class="dim">{% if s.vs_labels.count %}{{ s.vs_labels.agree }} of {{ s.vs_labels.count }} you've answered{% else %}answer a few below{% endif %}</div></div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="tag">When it's this sure, how often is it right?</div>
+  <table style="margin-top:8px">
+    {% for b in s.bands %}<tr><td style="width:120px">{% widthratio b.floor 1 100 %}% or more</td>
+      <td>{% if b.count %}{{ b.right }} of {{ b.count }} right{% if b.pct is not None %} · <b>{{ b.pct }}%</b>{% endif %}{% else %}<span class="dim">no answers yet</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+  <p class="dim" style="font-size:12.5px;margin:10px 0 0">{% if s.suggested_threshold %}Batches could safely pre-tick comments the AI is <b style="color:var(--text)">{% widthratio s.suggested_threshold 1 100 %}%</b> or more sure of: at least 98% right, on 10 or more of your answers.{% else %}Not enough answers yet to pick a safe level for pre-ticking batches. It needs at least 10 answers at a level, and 98% of them right.{% endif %}</p>
+</div>
+
+<form method="post">{% csrf_token %}
+<div class="section" style="margin-top:28px"><span class="tag">Each comment</span><span class="line"></span><button class="btn primary sm">Save my answers</button></div>
+{% for i in run.items %}
+<div class="item acc-row">
+  <div class="meta"><span>{{ i.platform }}</span>{% if i.permalink %}<span class="sep">·</span><a class="dim" href="{{ i.permalink }}" target="_blank" rel="noopener">post ↗</a>{% endif %}
+    <span class="grow"></span><span class="pill {% if i.ai.decision != 'escalate' %}{{ i.ai.decision }}{% endif %}">AI: {% if i.ai.decision == 'escalate' %}person{% else %}{{ i.ai.decision }}{% endif %}{% if i.ai.category %} · {{ i.ai.category }}{% endif %} · {% widthratio i.ai.confidence 1 100 %}%</span></div>
+  <p class="quote" dir="auto">{{ i.text }}</p>
+  {% if i.ai.draft %}<div class="post" dir="auto" style="white-space:normal">↳ {{ i.ai.draft }}</div>{% endif %}
+  <div class="acts" style="justify-content:space-between">
+    <span class="dim" style="font-size:12px">The account {% if i.actual == 'replied' %}replied{% elif i.actual == 'hidden' %}hid it{% else %}did nothing{% endif %}</span>
+    <label class="row" style="font-size:12.5px">What would you have done?
+      <select name="label_{{ i.id }}">
+        <option value="">–</option>
+        {% for key, name in labels.items %}<option value="{{ key }}" {% if i.label == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+  </div>
+</div>
+{% empty %}
+  <div class="empty"><div class="big">No comments in that window</div>Run it again with a longer <code>--days</code>.</div>
+{% endfor %}
+{% if run.items %}<div class="acts"><span class="grow"></span><button class="btn primary">Save my answers</button></div>{% endif %}
+</form>
+{% endwith %}
+
+{% if runs|length > 1 %}
+<div class="section" style="margin-top:28px"><span class="tag">Earlier checks</span><span class="line"></span></div>
+{% for r in runs %}{% if r.pk != run.pk %}<a class="dim" style="display:block;font-size:12.5px;padding:3px 0" href="{% url 'accuracy_run' ws.slug r.pk %}">{{ r.created_at|date:"D j M, H:i" }} · {{ r.summary.total }} comments{% if r.summary.vs_labels.pct is not None %} · {{ r.summary.vs_labels.pct }}% with your answers{% endif %}</a>{% endif %}{% endfor %}
+{% endif %}
+{% endif %}
+<style>
+.acc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.acc-stats .num{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.04em;margin:6px 0 2px}
+.acc-stats .dim{font-size:12px}
+.acc-row .acts{margin-top:8px}
+.section .btn{margin-left:4px}
+@media(max-width:760px){.acc-stats{grid-template-columns:1fr}}
+</style>
+{% endblock %}

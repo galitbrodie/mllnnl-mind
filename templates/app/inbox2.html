@@ -1,0 +1,282 @@
+{% extends "app/base.html" %}{% load mind %}
+{% block title %}{{ ws.name }} · mllnnl mind{% endblock %}
+{% block bodyclass %}ib2-page{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="ib2 {% if opened %}opened{% endif %}" id="ib2" data-slug="{{ ws.slug }}" data-detail="{% url 'inbox' ws.slug %}inbox/" data-batch="{% url 'inbox2_batch' ws.slug %}">
+
+  <section class="list" aria-label="Comments">
+    <div class="lhead">
+      <span class="tag">{{ ws.name }}</span>
+      <nav class="tabs" aria-label="Inbox views">
+        <a href="?tab=todo" class="{% if tab == 'todo' %}on{% endif %} nophone">To do<b>{{ counts.todo }}</b></a>
+        <a href="?tab=mine" class="{% if tab == 'mine' %}on{% endif %}">Waiting on me<b>{{ counts.mine }}</b></a>
+        <a href="?tab=done" class="{% if tab == 'done' %}on{% endif %} nophone">Done</a>
+        <span class="grow"></span>
+        <a href="?inbox=classic" class="dim nophone" title="Go back to the one-column inbox">Classic</a>
+      </nav>
+    </div>
+
+    {% for c in expired %}
+      <div class="banner"><span class="dot filled"></span><div><b>The {{ c.get_platform_display }} connection has expired.</b> New comments won't arrive and approved ones won't send until it's reconnected.{% if can_approve %} <a href="{% url 'connect_screen' ws.slug %}">Reconnect</a>{% endif %}</div></div>
+    {% endfor %}
+    {% if in_flight %}
+      <div class="banner quiet"><span class="dot outline"></span><div>{% if live %}Sending {{ in_flight }} approved, one every {{ pace }} seconds. You can keep working.{% else %}{{ in_flight }} approved in batches. Test mode, so nothing is sent.{% endif %}</div></div>
+    {% endif %}
+
+    <div class="scroll" id="rows">
+      {% if not has_assets %}
+        <div class="empty"><div class="big">Nothing connected yet</div>Connect {{ ws.name }}'s Facebook Page and Instagram, and comments arrive here.{% if can_approve %}<div><a class="btn primary" href="{% url 'connect_screen' ws.slug %}">Connect accounts</a></div>{% endif %}</div>
+      {% endif %}
+      {% for g in groups %}
+        <div class="grp {% if g.key != 'urgent' %}nophone-grp{% endif %}"><span class="tag">{{ g.label }}</span><span class="n">{{ g.rows|length }}</span></div>
+        {% for r in g.rows %}{% with c=r.c t=r.t a=r.a %}
+        <a class="li {% if c.pk == r_sel_pk %}sel{% endif %} {% if r.mine or r.kind == 'urgent' %}keep{% endif %}" href="?tab={{ tab }}&c={{ c.pk }}&open=1" data-pk="{{ c.pk }}">
+          {% if can_approve and tab != 'done' %}<input type="checkbox" class="ck" value="{{ c.pk }}" aria-label="Tick" tabindex="-1">{% else %}<span class="ckx"></span>{% endif %}
+          <span class="dot {{ r.dot }}"></span>
+          <span class="body">
+            <span class="t"><b>{{ c.author_name|default:"Someone" }}</b><span>{% if c.post.asset.kind == 'ig_account' %}IG{% else %}FB{% endif %}{% if c.post.is_ad %} ad{% endif %} · {{ c.commented_at|ago }}</span><span class="grow"></span>
+              {% if r.kind == 'urgent' %}<span class="pill">{{ r.esc.reason|default:"Person"|truncatechars:18 }}</span>
+              {% elif r.kind == 'failed' %}<span class="pill">Didn't send</span>
+              {% elif t %}<span class="pill">{{ t.category|default:t.decision|truncatechars:16 }}</span>{% endif %}</span>
+            <span class="c" dir="auto">{{ c.text|default:"(text removed)" }}</span>
+            <span class="k {% if r.away %}warn{% endif %}">
+              {% if r.kind == 'urgent' %}{% if r.mine %}You have it{% elif r.owner %}{{ r.owner.get_full_name|default:r.owner.get_username }}{% if r.esc.acknowledged_by %} has it{% else %} · not opened{% endif %}{% else %}Nobody has it yet{% endif %}
+              {% elif r.kind == 'asked' %}{% if r.mine %}{{ c.assigned_by.get_full_name|default:c.assigned_by.get_username }} asked you{% else %}Waiting on {{ r.owner.get_full_name|default:r.owner.get_username }} · {{ c.assigned_at|ago }}{% endif %}
+              {% elif r.kind == 'failed' %}Approved, but Meta refused it
+              {% elif r.kind == 'done' %}{% if a %}{% if a.status == 'rejected' %}Skipped{% else %}{{ a.get_type_display }}{% if a.approved_by %} · {{ a.approved_by.get_full_name|default:a.approved_by.get_username }}{% endif %}{% endif %}{% else %}Left alone{% endif %}
+              {% elif a.type == 'reply' %}↳ {{ a.draft.text|default:"" }}
+              {% elif a %}{{ a.get_type_display }}{% if t.confidence is not None %} · {% widthratio t.confidence 1 100 %}% sure{% endif %}{% endif %}
+            </span>
+          </span>
+        </a>
+        {% endwith %}{% endfor %}
+      {% empty %}
+        {% if has_assets %}<div class="empty"><div class="big">{% if tab == 'mine' %}Nothing waiting on you{% elif tab == 'done' %}Nothing done yet{% else %}All clear{% endif %}</div>{% if tab == 'mine' %}When a teammate asks you to approve something, or an escalation is yours, it shows up here.{% else %}New comments appear here as they come in.{% endif %}</div>{% endif %}
+      {% endfor %}
+      <div class="phone-note">Everything else is on the desktop inbox. On the phone you see what's yours and what's urgent.</div>
+    </div>
+
+    {% if can_approve and tab != 'done' %}
+    <div class="bulk" id="bulk" hidden>
+      <span class="count" id="bulk-n">0 ticked</span><span class="grow"></span>
+      <button class="btn sm" data-verb="skip">Skip</button>
+      <button class="btn sm" data-verb="hide">Hide</button>
+      <button class="btn sm ghost" data-verb="delete">Delete…</button>
+      <button class="btn sm primary" data-verb="approve">Approve all</button>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="detail" id="detail" aria-label="Open comment">
+    {% if c %}{% include "app/_inbox2_detail.html" %}{% else %}<div class="empty" style="margin:28px">Pick a comment on the left.</div>{% endif %}
+  </section>
+</div>
+
+<div class="sheet-bg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <h2 id="sheet-h">Delete <span id="sheet-n">1 comment</span>?</h2>
+    <p class="sub">They're removed from Facebook and Instagram for good. This can't be undone. Hiding keeps them out of sight and can be undone.</p>
+    <p class="sub" id="sheet-pace"></p>
+    <div class="acts2"><button class="btn" id="sheet-hide">Hide instead</button><span class="grow"></span><button class="btn ghost" id="sheet-cancel">Cancel</button><button class="btn primary" id="sheet-ok">Delete</button></div>
+  </div>
+</div>
+
+<p class="keys nophone"><kbd>J</kbd><kbd>K</kbd> move · <kbd>X</kbd> tick · <kbd>A</kbd> approve or send · <kbd>S</kbd> skip · <kbd>H</kbd> hide · <kbd>E</kbd> edit · <kbd>⌘</kbd><kbd>↵</kbd> send while editing</p>
+
+<style>
+/* No red on this page: a filled dot needs a person, an outlined dot is waiting on someone. */
+.ib2-page .badge.hot{background:var(--text);color:var(--bg)}
+.ib2-page .mode.live{color:var(--text);border-color:var(--text)}
+main.wide{max-width:none;padding:0}
+.ib2{display:grid;grid-template-columns:minmax(330px,400px) 1fr;height:calc(100vh - 56px)}
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.lhead{padding:16px 14px 10px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;align-items:center;margin-top:8px}
+.tabs a{font-size:12.5px;color:var(--muted);padding:4px 10px;border-radius:var(--rb);border:1px solid transparent;text-decoration:none}
+.tabs a b{color:var(--text);font-weight:600;margin-left:5px}
+.tabs a.on{border-color:var(--line2);color:var(--text)}
+.tabs .grow,.grow{flex:1}
+.scroll{overflow-y:auto;flex:1}
+.grp{display:flex;justify-content:space-between;padding:12px 14px 5px}.grp .n{font-size:11px;color:var(--dim)}
+.li{display:grid;grid-template-columns:16px 10px 1fr;gap:9px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;cursor:pointer}
+.li:hover{background:var(--panel)}
+.li.sel{background:var(--panel2);box-shadow:inset 2px 0 0 var(--text)}
+.li .ck{margin:2px 0 0;width:14px;height:14px}
+.li .body{min-width:0;display:block}
+.li .t{display:flex;gap:7px;font-size:11.5px;color:var(--muted);align-items:center}.li .t b{color:var(--text);font-weight:600}
+.li .c{display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.li .k{display:block;font-size:11.5px;margin-top:2px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .k.warn,.away{color:var(--warn)}
+.li .pill{padding:1px 6px;font-size:8.5px}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;display:inline-block}
+.dot.filled{background:var(--text)}
+.dot.outline{border:1.5px solid var(--muted)}
+.dot.none{visibility:hidden}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px;background:var(--panel)}
+.banner.quiet{color:var(--muted)}
+.bulk[hidden]{display:none}
+.bulk{display:flex;align-items:center;gap:6px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.bulk .count{font-size:12px;color:var(--muted)}
+.detail{overflow-y:auto;min-width:0}
+.d-in{padding:22px 28px 40px;max-width:760px}
+.d-in .back{display:none}
+.state{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;margin-bottom:14px;font-size:12.5px;color:var(--muted)}
+.state b{color:var(--text);font-weight:600}.state>div{flex:1}.state .note{margin-top:4px;color:var(--text)}
+.state form{margin:0}
+.ctx{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--muted)}
+.ctx .tag{display:block;margin-bottom:4px}.ctx a{font-size:12px}
+.thread{margin-top:18px}
+.thread .msg{display:flex;gap:10px;margin:0 0 12px;padding:0;background:none;border:0}
+.thread .av{width:28px;height:28px;border-radius:50%;background:var(--panel3);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted);flex:none;text-transform:uppercase}
+.thread .by{font-size:12px;color:var(--muted)}.thread .by b{color:var(--text)}
+.thread .x{font-size:15px;margin-top:2px;white-space:pre-wrap;unicode-bidi:plaintext}
+.thread .old .x{font-size:13.5px;color:var(--muted)}
+.thread .reply{margin-left:38px}
+.compose{margin-top:12px;border:1px solid var(--line2);border-radius:12px;background:var(--field)}
+.compose .ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.compose .ch b{color:var(--text)}
+.compose textarea{border:0;border-radius:0;background:transparent;font-size:14px;min-height:80px;padding:12px}
+.compose .why{margin:0;padding:8px 12px;border-top:1px solid var(--line);color:var(--warn);font-size:12px}
+.compose .cf{display:flex;justify-content:flex-end;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}
+.compose .cf:empty{display:none}
+.acts2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acts2 form{margin:0}
+.ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:var(--muted)}
+.ask[hidden]{display:none}
+.ask input[type=text]{flex:1;min-width:180px;width:auto}
+.ask select{margin-left:6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:70}
+.sheet-bg[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:22px;max-width:440px;width:calc(100% - 32px)}
+.sheet h2{font-family:var(--display);font-size:20px;letter-spacing:-.02em}
+.phone-note{display:none}
+.ib2-page .keys{position:fixed;right:18px;bottom:10px;margin:0;font-size:11px}
+@media(max-width:760px){
+  .ib2{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 56px)}
+  .nophone,.nophone-grp,.bulk,.li .ck,.li .ckx,.ib2-page .keys{display:none!important}
+  .li{grid-template-columns:10px 1fr;padding:12px 14px}
+  .li:not(.keep){display:none}
+  .phone-note{display:block;padding:16px 14px;font-size:12px;color:var(--dim)}
+  .detail{display:none}
+  .ib2.opened .list{display:none}
+  .ib2.opened .detail{display:block}
+  .d-in{padding:16px 14px 100px}
+  .d-in .back{display:inline-block;margin-bottom:12px;font-size:13px;color:var(--muted);text-decoration:none}
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var root=document.getElementById('ib2'); if(!root) return;
+  var detail=document.getElementById('detail'), base=root.dataset.detail, phone=matchMedia('(max-width:760px)');
+  var csrf=(document.querySelector('[name=csrfmiddlewaretoken]')||{}).value;
+  var rows=function(){return [].slice.call(document.querySelectorAll('#rows .li'))};
+  var cur=document.querySelector('#rows .li.sel')||rows()[0]; if(cur){cur.classList.add('sel'); cur.scrollIntoView({block:'center'});}
+
+  function select(el, scroll){
+    if(!el) { detail.innerHTML='<div class="empty" style="margin:28px"><div class="big">All clear</div>Nothing else is waiting here.</div>'; cur=null; return; }
+    if(cur) cur.classList.remove('sel'); cur=el; el.classList.add('sel');
+    if(scroll!==false) el.scrollIntoView({block:'nearest'});
+    var u=new URL(location.href); u.searchParams.set('c', el.dataset.pk); u.searchParams.delete('open'); history.replaceState(null,'',u);
+    fetch(base+el.dataset.pk+'/',{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(h){
+      if(cur!==el) return; detail.innerHTML=h; wire(detail);
+    });
+  }
+  function move(d){var l=rows();if(!l.length)return;var i=l.indexOf(cur);select(l[Math.max(0,Math.min(l.length-1,i<0?0:i+d))])}
+  function removeRow(el){
+    if(!el) return; var l=rows(), i=l.indexOf(el), next=l[i+1]||l[i-1]||null;
+    var g=el.previousElementSibling; while(g && !g.classList.contains('grp')) g=g.previousElementSibling;
+    if(g){var gn=g.querySelector('.n'); if(gn) gn.textContent=Math.max(0,parseInt(gn.textContent,10)-1);}
+    var tb=document.querySelector('.tabs a.on b'); if(tb) tb.textContent=Math.max(0,parseInt(tb.textContent,10)-1);
+    el.remove(); document.querySelectorAll('#rows .grp').forEach(function(g){var n=g.nextElementSibling;if(!n||!n.classList.contains('li'))g.remove()});
+    if(el===cur){cur=null; select(next);} ticked();
+  }
+  function post(url, data){
+    if(!data.has('csrfmiddlewaretoken')) data.append('csrfmiddlewaretoken', csrf);
+    return fetch(url,{method:'POST',body:data,headers:{'X-Mind':'1'},credentials:'same-origin'})
+      .then(function(r){return r.json().then(function(j){return {ok:r.ok&&j.ok,msg:j.message,j:j}})})
+      .catch(function(){return {ok:false,msg:"That didn't go through. Check your connection and try again."}});
+  }
+  function wire(scope){
+    scope.querySelectorAll('form[data-mind]').forEach(function(f){
+      f.addEventListener('submit',function(ev){
+        ev.preventDefault();
+        var ta=detail.querySelector('textarea[name=final_text]'), fd=new FormData(f);
+        if(ta && f.querySelector('[name=final_text]') && f.querySelector('[name=final_text]').type==='hidden') fd.set('final_text', ta.value);
+        var btns=f.querySelectorAll('button'); btns.forEach(function(b){b.disabled=true});
+        post(f.action, fd).then(function(res){
+          mindToast(res.msg||'Done.', !res.ok); btns.forEach(function(b){b.disabled=false});
+          if(!res.ok) return;
+          var how=f.dataset.done;
+          if(how==='remove' || (how==='remove-unless-mine' && !document.querySelector('a[href="?tab=mine"].on'))) removeRow(cur);
+          else if(cur) select(cur,false);
+        });
+      });
+    });
+    scope.querySelectorAll('[data-open-ask]').forEach(function(b){b.addEventListener('click',function(){
+      var a=scope.querySelector('form.ask'); if(a){a.hidden=!a.hidden; if(!a.hidden){var s=a.querySelector('input[type=text],select'); if(s) s.focus();}}
+    })});
+    scope.querySelectorAll('[data-delete]').forEach(function(b){b.addEventListener('click',function(){openSheet([b.dataset.delete])})});
+  }
+  wire(document);
+
+  // rows: click to open (desktop), tick to batch
+  rows().forEach(function(el){
+    el.addEventListener('click',function(e){
+      if(e.target.classList.contains('ck')){ e.stopPropagation(); ticked(); return; }
+      if(phone.matches) return; // follow the link: full-screen detail
+      e.preventDefault(); select(el,false);
+    });
+  });
+  var bulk=document.getElementById('bulk');
+  function tickedIds(){return [].slice.call(document.querySelectorAll('#rows .ck:checked')).map(function(c){return c.value})}
+  function ticked(){ if(!bulk) return; var n=tickedIds().length; bulk.hidden=!n; document.getElementById('bulk-n').textContent=n+' ticked'; }
+  function runBatch(verb, ids, extra){
+    var fd=new FormData(); fd.append('verb',verb); ids.forEach(function(i){fd.append('ids',i)}); if(extra) fd.append('confirm',extra);
+    return post(root.dataset.batch, fd).then(function(res){
+      mindToast(res.msg, !res.ok); if(!res.ok) return;
+      (res.j.done||[]).forEach(function(pk){ removeRow(document.querySelector('#rows .li[data-pk="'+pk+'"]')) });
+    });
+  }
+  if(bulk) bulk.querySelectorAll('[data-verb]').forEach(function(b){b.addEventListener('click',function(){
+    var ids=tickedIds(); if(!ids.length) return;
+    if(b.dataset.verb==='delete') openSheet(ids); else runBatch(b.dataset.verb, ids);
+  })});
+
+  // the confirmation sheet for deleting: never a shortcut, always this step
+  var sheet=document.getElementById('sheet'), pending=[];
+  function openSheet(ids){
+    pending=ids; var n=ids.length;
+    document.getElementById('sheet-n').textContent=n===1?'1 comment':n+' comments';
+    document.getElementById('sheet-ok').textContent=n===1?'Delete it':'Delete '+n;
+    document.getElementById('sheet-pace').textContent=n>1?'They go out one every 2 seconds, about '+(n*2)+' seconds, so Meta doesn\'t treat it as a bot.':'';
+    sheet.hidden=false; document.getElementById('sheet-cancel').focus();
+  }
+  function closeSheet(){sheet.hidden=true}
+  document.getElementById('sheet-cancel').onclick=closeSheet;
+  sheet.addEventListener('click',function(e){if(e.target===sheet)closeSheet()});
+  document.getElementById('sheet-ok').onclick=function(){closeSheet(); runBatch('delete', pending, 'delete')};
+  document.getElementById('sheet-hide').onclick=function(){closeSheet(); runBatch('hide', pending)};
+
+  document.addEventListener('keydown',function(e){
+    var t=e.target, typing=/TEXTAREA|INPUT|SELECT/.test(t.tagName);
+    if(!sheet.hidden){ if(e.key==='Escape') closeSheet(); return; }
+    if(typing){
+      if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&t.form&&t.form.hasAttribute('data-mind')){e.preventDefault();t.form.requestSubmit()}
+      if(e.key==='Escape') t.blur();
+      return;
+    }
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key.toLowerCase(), btn;
+    if(k==='j'){e.preventDefault();move(1)}
+    else if(k==='k'){e.preventDefault();move(-1)}
+    else if(k==='x'&&cur){var c=cur.querySelector('.ck'); if(c){e.preventDefault(); c.checked=!c.checked; ticked();}}
+    else if(k==='a'||k==='s'||k==='h'){btn=detail.querySelector('button[data-key="'+k+'"]'); if(btn){e.preventDefault(); btn.form.requestSubmit(btn);}}
+    else if(k==='e'){var ta=detail.querySelector('textarea:not([readonly])'); if(ta){e.preventDefault(); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);}}
+  });
+})();
+</script>
+{% endblock %}
