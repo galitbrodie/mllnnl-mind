@@ -231,7 +231,7 @@ def connect_screen(request, slug):
         ig = p.get("instagram_business_account")
         p["ig_asset"] = connected.get(ig["id"]) if ig else None
     return render(request, "app/connect.html", {
-        "ws": ws, "pages": pages, "error": error,
+        "ws": ws, "pages": pages, "error": error, "has_open": any(not p["asset"] for p in pages),
         "assets": Asset.objects.filter(workspace=ws, is_active=True).order_by("kind", "name"),
         "live_allowed": dj_settings.LIVE_ACTIONS_ENABLED and ws.slug in dj_settings.LIVE_WORKSPACES,
     })

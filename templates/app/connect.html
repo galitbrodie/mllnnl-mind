@@ -7,30 +7,41 @@
 <div class="section"><span class="tag">Connected to {{ ws.name }}</span><span class="line"></span></div>
 <div class="card">
   {% for a in assets %}
-    <div class="row"><span>{{ a.get_kind_display }} · <strong>{{ a.name }}</strong></span>
-      <span class="tag {% if a.webhooks_subscribed or a.kind != 'fb_page' %}t-reply{% endif %}">Connected{% if a.kind == 'fb_page' %} · {{ a.webhooks_subscribed|yesno:"Live comments on,Live comments off" }}{% endif %}</span></div>
-  {% empty %}<p class="muted">Nothing connected yet.</p>{% endfor %}
+    <div class="between" style="padding:4px 0"><span>{{ a.get_kind_display }} · <strong>{{ a.name }}</strong></span>
+      {% if a.kind == 'fb_page' %}<span class="dim" style="font-size:12px">{% if a.webhooks_subscribed %}Comments arrive live{% else %}Comments are checked every few minutes{% endif %}</span>{% endif %}</div>
+  {% empty %}<p class="muted">Nothing connected yet. Pick a Page below.</p>{% endfor %}
   {% if assets %}
-  <form method="post" action="{% url 'live_comments_on' ws.slug %}" style="margin-top:12px">{% csrf_token %}
-    <button class="primary" {% if not live_allowed %}disabled{% endif %}>Turn on live comments</button>
-    {% if not live_allowed %}<span class="muted">Live actions are off for this workspace.</span>{% endif %}
-  </form>
+    {% if live_allowed %}
+    <form method="post" action="{% url 'live_comments_on' ws.slug %}" class="acts">{% csrf_token %}
+      <button class="btn primary">Turn on live comments</button>
+    </form>
+    {% else %}
+    <div class="owner" style="margin-top:14px">Test mode: comments come in and drafts are made, but nothing is posted or hidden. Live comments are turned on when you give the go-ahead.</div>
+    {% endif %}
   {% endif %}
 </div>
 
-<div class="section" style="margin-top:30px"><span class="tag">Available to connect</span><span class="line"></span></div>
+<div class="section" style="margin-top:30px"><span class="tag">Add another Page</span><span class="line"></span></div>
 {% if error %}<p class="msg error">{{ error }}</p>{% endif %}
+{% with open_pages=pages %}
 {% if pages %}
 <form class="card" method="post">{% csrf_token %}
-  {% for p in pages %}
-    <label class="row" style="padding:6px 0">
-      <span><input type="checkbox" name="page" value="{{ p.id }}" {% if p.asset %}disabled{% endif %}>
-        <strong>{{ p.name }}</strong> <span class="muted">Page {{ p.id }}</span>
-        {% if p.instagram_business_account %} + <strong>@{{ p.instagram_business_account.username }}</strong>{% else %} <span class="muted">(no Instagram linked)</span>{% endif %}</span>
-      {% if p.asset %}<span class="muted">{% if p.asset.workspace_id == ws.id %}Connected here{% else %}Connected to {{ p.asset.workspace.name }}{% endif %}</span>{% endif %}
+  {% for p in open_pages %}{% if not p.asset %}
+    <label class="row" style="padding:6px 0;cursor:pointer">
+      <input type="checkbox" name="page" value="{{ p.id }}">
+      <span><strong>{{ p.name }}</strong>
+        {% if p.instagram_business_account %} + <strong>@{{ p.instagram_business_account.username }}</strong>{% else %} <span class="muted">· no Instagram linked</span>{% endif %}</span>
     </label>
-  {% endfor %}
-  <div class="actions"><button class="primary">Connect selected</button></div>
+  {% endif %}{% endfor %}
+  {% for p in open_pages %}{% if p.asset and p.asset.workspace_id != ws.id %}
+    <div class="row dim" style="padding:6px 0;font-size:13px">{{ p.name }} · already connected to {{ p.asset.workspace.name }}</div>
+  {% endif %}{% endfor %}
+  {% if has_open %}
+    <div class="acts"><button class="btn primary">Connect</button></div>
+  {% else %}
+    <p class="dim" style="font-size:13px;margin:4px 0 0">Every Page shared with mllnnl is already connected. To add a client's Page, they share it with mllnnl's business portfolio first, then it shows up here.</p>
+  {% endif %}
 </form>
-{% elif not error %}<p class="muted">The system user can't see any Pages yet.</p>{% endif %}
+{% elif not error %}<p class="muted">No Pages are shared with mllnnl's business portfolio yet.</p>{% endif %}
+{% endwith %}
 {% endblock %}

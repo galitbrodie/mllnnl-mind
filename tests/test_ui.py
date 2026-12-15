@@ -94,3 +94,16 @@ def test_history_is_plain_english(client, ws, people, monkeypatch):
     client.post(f"/w/bri-10day/actions/{action.pk}/approve/", {"final_text": "Hi"})
     page = client.get(f"/w/bri-10day/comments/{c.pk}/").content.decode()
     assert "approved it" in page and "action.approved" not in page
+
+
+def test_connected_page_is_not_offered_again(client, ws, people, monkeypatch, settings):
+    from core import connect as connect_lib
+    from core.models import Asset, Membership, Role
+    settings.META_SYSTEM_USER_TOKEN = "t"
+    Membership.objects.filter(user=people.approver).update(role=Role.ADMIN)
+    asset = Asset.objects.filter(workspace=ws, kind="fb_page").first()
+    monkeypatch.setattr(connect_lib, "available_pages", lambda *a, **k: [
+        {"id": asset.external_id, "name": asset.name, "instagram_business_account": None}])
+    _login(client)
+    page = client.get("/w/bri-10day/settings/connect/").content.decode()
+    assert "already connected" in page and 'name="page"' not in page and ">Connect<" not in page
