@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup C · batch moderation, no red, where the AI comes in</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#121212;--panel2:#1C1C1C;--panel3:#262626;--line:#2C2C2C;--line2:#3B3B3B;--text:#EDEDE7;--muted:#8A8A84;--dim:#565651;--ink:#EDEDE7;
+--display:'GT America','Archivo','Helvetica Neue',Arial,sans-serif;--eyebrow:'Autoscape',ui-monospace,'SF Mono',Menlo,monospace;--ui:'Inter','Helvetica Neue',Arial,'Noto Sans Hebrew',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 var(--ui);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+.note{color:var(--muted);font-size:12.5px;margin:22px 0 10px}.note b{color:var(--text)}
+h2.s{font-family:var(--display);font-size:22px;letter-spacing:-.03em;margin:46px 0 4px;font-weight:700}
+.tag{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.frame{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--bg)}
+.grow{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap;background:transparent}
+.btn.p{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+kbd{font:600 10px var(--ui);border:1px solid currentColor;border-radius:3px;padding:0 4px;opacity:.55}
+.pill{font-family:var(--eyebrow);font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line2);border-radius:2px;padding:1px 6px;color:var(--muted)}
+.pill.solid{background:var(--ink);color:#000;border-color:var(--ink)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-right:2px}
+.ring{display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--muted);margin-right:2px}
+.ai{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:999px;padding:1px 8px}
+.ai::before{content:"✦";font-size:9px}
+/* app */
+.app{display:grid;grid-template-columns:64px 400px 1fr;grid-template-rows:52px 1fr;height:820px}
+header{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px}
+.wm{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.04em}.prod{color:var(--muted)}
+.mode{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;border:1px solid var(--line2);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.clients{border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.av{width:38px;height:38px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-weight:700;font-size:12px;position:relative;color:var(--muted)}
+.av.on{background:var(--ink);color:#000}
+.av i{position:absolute;top:-6px;right:-8px;font-style:normal;background:var(--panel3);color:var(--text);font-size:10px;font-weight:700;border-radius:999px;padding:0 5px;border:2px solid #000}
+.av.on i{background:#000;color:var(--ink);border-color:var(--ink)}
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.lhead{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.lhead h1{font-family:var(--display);font-size:19px;letter-spacing:-.03em;margin:2px 0 10px;font-weight:700}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs span{font-size:12px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid transparent}
+.tabs span b{color:var(--text);font-weight:600;margin-left:3px}
+.tabs .on{border-color:var(--line2);color:var(--text)}
+.scroll{overflow:hidden;flex:1}
+.grp{padding:10px 14px 4px;display:flex;align-items:center;gap:8px}
+.li{display:grid;grid-template-columns:18px 1fr;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ck{width:14px;height:14px;border:1px solid var(--line2);border-radius:3px;margin-top:2px}
+.ck.on{background:var(--ink);border-color:var(--ink);position:relative}
+.ck.on::after{content:"";position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.li .t{display:flex;gap:6px;font-size:11.5px;color:var(--muted);align-items:center}.li .t b{color:var(--text);font-weight:600}
+.li .c{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .k{font-size:11px;margin-top:3px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li.picked{background:var(--panel)}
+.li.person{box-shadow:inset 3px 0 0 var(--ink)}
+.bulk{padding:12px 14px;border-top:1px solid var(--line2);background:var(--panel2)}
+.bulk .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bulk .m{font-size:12px;color:var(--muted);margin-bottom:8px}.bulk .m b{color:var(--text)}
+.detail{padding:22px 26px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px}
+.who{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--panel3);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.fact{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted)}.fact b{display:block;color:var(--text);font-size:15px;font-family:var(--display);letter-spacing:-.02em}
+.samples div{font-size:12.5px;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.samples div:last-child{border:0}
+/* sheet */
+.sheetbg{padding:40px;display:grid;place-items:center;background:rgba(0,0,0,.6)}
+.sheet{width:560px;border:1px solid var(--line2);border-radius:16px;background:var(--panel);padding:22px 24px}
+.sheet h3{font-family:var(--display);font-size:20px;letter-spacing:-.03em;margin:0 0 6px}
+.opt{display:grid;grid-template-columns:18px 1fr;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.opt.on{border-color:var(--ink)}
+.radio{width:14px;height:14px;border-radius:50%;border:1px solid var(--line2);margin-top:2px}.opt.on .radio{border:4px solid var(--ink)}
+.opt b{font-weight:600}.opt div div{font-size:12px;color:var(--muted);margin-top:2px}
+.pace{margin-top:14px;font-size:12px;color:var(--muted);background:#000;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.bar{height:4px;background:var(--panel3);border-radius:4px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:38%;background:var(--ink)}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:14px}
+.step{border-top:1px solid var(--line2);padding:14px 14px 0 0;position:relative}
+.step::before{content:"";position:absolute;top:-5px;left:0;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--muted)}
+.step.ai-on::before{background:var(--ink);border-color:var(--ink)}
+.step h4{margin:4px 0 4px;font-size:13.5px}
+.step p{margin:0;font-size:12px;color:var(--muted)}
+.state{font-size:10.5px;margin-top:8px;color:var(--dim)}
+.state.now{color:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.toast{display:inline-flex;gap:12px;align-items:center;background:var(--ink);color:#000;border-radius:999px;padding:9px 16px;font-size:12.5px;font-weight:500}
+.toast u{font-weight:700;text-decoration:none;border-bottom:1px solid #000}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="note"><b>Mockup C. Not built yet.</b> It builds on mockup B with three changes: no red anywhere (a filled dot means it needs a person, an outlined dot means it's waiting on someone), bulk <b>Hide / Delete / Block</b> on everything you tick, and a ✦ mark wherever the AI has done something.</p>
+
+<!-- ============ 1. inbox with spam ticked ============ -->
+<div class="frame app">
+  <header><span class="wm">mllnnl</span><span class="prod">mind</span><span class="mode">Test mode</span><span class="grow"></span><span class="prod">Galit</span></header>
+  <div class="clients"><div class="av on">10D<i>42</i></div><div class="av">ON<i>7</i></div><div class="av">JF<i>3</i></div></div>
+  <div class="list">
+    <div class="lhead"><span class="tag">Birthright Israel 10-Day</span><h1>To do</h1>
+      <div class="tabs"><span>All<b>42</b></span><span>Person<b>4</b></span><span>Replies<b>26</b></span><span class="on">Spam &amp; abuse<b>12</b></span><span>Done</span></div></div>
+    <div class="scroll">
+      <div class="grp"><span class="tag">Spam &amp; abuse · 12</span><span class="grow"></span><span class="ai">sorted by AI</span></div>
+      <div class="li picked"><span class="ck on"></span><div><div class="t"><b>crypto_king_88</b>FB ad · 4h<span class="grow"></span><span class="pill">Scam · 98%</span></div><div class="c">💰 DM me to 10x your money guaranteed 💰</div><div class="k">3rd time this week · same text on 2 other ads</div></div></div>
+      <div class="li picked"><span class="ck on"></span><div><div class="t"><b>crypto_king_88</b>IG ad · 4h<span class="grow"></span><span class="pill">Scam · 98%</span></div><div class="c">💰 DM me to 10x your money guaranteed 💰</div><div class="k">Same account, Instagram</div></div></div>
+      <div class="li picked"><span class="ck on"></span><div><div class="t"><b>easy_cash_life</b>IG ad · 3h<span class="grow"></span><span class="pill">Spam · 97%</span></div><div class="c">🔥 Earn $500/day from home, link in bio 🔥</div></div></div>
+      <div class="li picked"><span class="ck on"></span><div><div class="t"><b>lily.m.2291</b>IG ad · 50m<span class="grow"></span><span class="pill">Spam · 97%</span></div><div class="c">Hot singles near you 👉 bit.ly/xx</div></div></div>
+      <div class="li picked"><span class="ck on"></span><div><div class="t"><b>followers4u</b>Facebook · 40m<span class="grow"></span><span class="pill">Spam · 96%</span></div><div class="c">Check my page for FREE followers!!!</div></div></div>
+      <div class="li"><span class="ck"></span><div><div class="t"><b>Josh N.</b>Facebook · 3h<span class="grow"></span><span class="pill">Abuse · 81%</span></div><div class="c">You people are spreading lies, boycott this</div><div class="k">Not ticked: under 90%, so a person decides</div></div></div>
+      <div class="grp"><span class="tag">+ 6 more</span></div>
+    </div>
+    <div class="bulk">
+      <div class="m"><b>11 ticked</b> from 7 accounts · all 94% sure or higher</div>
+      <div class="r"><span class="btn p sm">Hide 11 <kbd>H</kbd></span><span class="btn sm">Delete <kbd>⌫</kbd></span><span class="btn sm">Block 7 accounts <kbd>B</kbd></span><span class="grow"></span><span class="btn sm">Clear</span></div>
+    </div>
+  </div>
+  <div class="detail">
+    <div class="card">
+      <div class="who"><div class="avatar">CK</div><div><b>crypto_king_88</b><div style="font-size:12px;color:var(--muted)">Facebook and Instagram · account made 9 days ago</div></div><span class="grow"></span><span class="ai">AI: likely scam account</span></div>
+      <div class="facts"><div class="fact"><b>6</b>comments on your posts</div><div class="fact"><b>6</b>hidden by your team</div><div class="fact"><b>0</b>replies from you</div><div class="fact"><b>3</b>other clients saw it</div></div>
+    </div>
+    <div class="card"><div class="tag" style="margin-bottom:8px">What they've posted</div>
+      <div class="samples"><div>💰 DM me to 10x your money guaranteed 💰 · today, FB ad</div><div>💰 DM me to 10x your money guaranteed 💰 · today, IG ad</div><div>Want passive income? 📈 message me · Dec 11</div><div>Want passive income? 📈 message me · Dec 9</div></div></div>
+    <div class="card" style="font-size:12.5px;color:var(--muted)"><span class="ai">AI suggests</span>&nbsp; Block on Facebook and hide everything they've posted. Instagram doesn't let apps block, so mind hides it and gives you a link to block in the Instagram app.</div>
+  </div>
+</div>
+
+<!-- ============ 2. the confirm sheet ============ -->
+<h2 class="s">Before a batch goes out</h2>
+<p class="note">One sheet for every batch. It says exactly what will happen, picks the gentlest option first, and sends at a human pace.</p>
+<div class="frame sheetbg">
+  <div class="sheet">
+    <span class="tag">11 comments · 7 accounts</span>
+    <h3>Remove these comments</h3>
+    <div class="opt on"><span class="radio"></span><div><b>Hide them</b> <span class="pill solid">Recommended</span><div>Gone for everyone except the person who wrote it (and their friends, on Facebook), so they don't notice and don't come back angrier. You can undo it.</div></div></div>
+    <div class="opt"><span class="radio"></span><div><b>Delete them</b><div>Gone for everyone, including the person. This can't be undone, and the replies under them go too.</div></div></div>
+    <div class="opt"><span class="radio"></span><div><b>Hide, and block the 7 accounts</b><div>Facebook: blocked from the Page. Instagram (4 accounts): hidden here, then blocked by you in the Instagram app (mind gives you the links).</div></div></div>
+    <div class="pace"><b style="color:var(--text)">Sent gently.</b> About one every 2 seconds, slowing down if Meta says to, so the Page doesn't look like a bot to Meta. 11 actions take about 25 seconds, and you can keep working.<div class="bar"><i></i></div></div>
+    <div style="display:flex;gap:8px;margin-top:16px"><span class="grow"></span><span class="btn">Cancel</span><span class="btn p">Hide 11 comments</span></div>
+  </div>
+</div>
+<p style="margin-top:12px"><span class="toast">11 comments hidden by Galit · logged <u>Undo</u></span></p>
+
+<!-- ============ 3. where the AI comes in ============ -->
+<h2 class="s">Where the AI comes in</h2>
+<p class="note">A filled dot is the AI at work. The line under each step says whether it's <b style="color:var(--text)">built</b> today or only proposed in these mockups.</p>
+<div class="flow">
+  <div class="step"><span class="tag">1 · Arrives</span><h4>A comment comes in</h4><p>From Meta within seconds. It shows straight away as “Sorting…”.</p><div class="state now">Built</div></div>
+  <div class="step ai-on"><span class="tag">2 · Sorts</span><h4>Reply, leave, hide or person</h4><p>Reads it in English or Hebrew, with the client's rules and topics. Says why, and how sure it is.</p><div class="state now">Built</div></div>
+  <div class="step ai-on"><span class="tag">3 · Drafts</span><h4>Writes the reply</h4><p>In the client's voice, from their guidelines and the replies your team has already approved.</p><div class="state now">Built</div></div>
+  <div class="step ai-on"><span class="tag">4 · Groups</span><h4>Same question, spam waves</h4><p>Ticks the 4 identical questions together and puts repeat spam accounts side by side.</p><div class="state">Proposed</div></div>
+  <div class="step"><span class="tag">5 · You decide</span><h4>Approve, edit, skip</h4><p>Nothing posts without a person. Your edits teach the next draft.</p><div class="state now">Built (approve one at a time)</div></div>
+  <div class="step ai-on"><span class="tag">6 · Learns &amp; reports</span><h4>Gets better, tells you</h4><p>Asks to turn your corrections into rules, and writes a short note about the day.</p><div class="state">Proposed</div></div>
+</div>
+
+<div class="two">
+  <div class="frame" style="padding:18px 20px">
+    <span class="tag">6a · When you overrule it</span>
+    <p style="margin:10px 0 6px">You skipped the AI's reply to “Can my non-Jewish partner come?” and passed it to Dana.</p>
+    <div class="card" style="margin-top:10px"><span class="ai">AI asks</span>
+      <p style="margin:8px 0 10px">Should questions about <b>partners or eligibility exceptions</b> always go to a person?</p>
+      <div style="display:flex;gap:8px"><span class="btn p sm">Yes, add a rule</span><span class="btn sm">Just this once</span></div></div>
+  </div>
+  <div class="frame" style="padding:18px 20px">
+    <span class="tag">6b · End of day, in the inbox and by email</span>
+    <h3 style="font-family:var(--display);letter-spacing:-.03em;margin:10px 0 6px;font-size:18px">Birthright Israel 10-Day, Monday</h3>
+    <p style="margin:0;color:var(--muted);font-size:12.5px">92 comments. 40 replies, 21 hidden, 4 sent to a person, the rest left alone.</p>
+    <div class="samples" style="margin-top:10px">
+      <div><span class="ai">theme</span> 31 people asked when winter dates open. A pinned comment would save a day of replies.</div>
+      <div><span class="ai">spike</span> Scam comments up 3× on the Winter Retargeting ad, all from accounts under 2 weeks old.</div>
+      <div><span class="ai">tone</span> Mostly excited. Two hostile political threads, both with Dana.</div>
+    </div>
+  </div>
+</div>
+<p class="note" style="margin-bottom:60px">The AI never posts, deletes or blocks on its own. Auto-hide for 90%+ spam stays off unless a client turns it on.</p>
+</div>
+</body>
+</html>
