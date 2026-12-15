@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup D · team roles and asking someone to approve</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#121212;--panel2:#1C1C1C;--panel3:#262626;--line:#2C2C2C;--line2:#3B3B3B;--text:#EDEDE7;--muted:#8A8A84;--dim:#565651;--ink:#EDEDE7;
+--display:'GT America','Archivo','Helvetica Neue',Arial,sans-serif;--eyebrow:'Autoscape',ui-monospace,'SF Mono',Menlo,monospace;--ui:'Inter','Helvetica Neue',Arial,'Noto Sans Hebrew',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 var(--ui);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px 60px}
+.note{color:var(--muted);font-size:12.5px;margin:22px 0 10px}.note b{color:var(--text)}
+h2.s{font-family:var(--display);font-size:22px;letter-spacing:-.03em;margin:46px 0 4px;font-weight:700}
+.tag{font-family:var(--eyebrow);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.frame{border:1px solid var(--line2);border-radius:14px;overflow:hidden}
+.grow{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap}
+.btn.p{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
+.btn.sm{padding:4px 10px;font-size:12px}
+.pill{font-family:var(--eyebrow);font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line2);border-radius:2px;padding:1px 6px;color:var(--muted)}
+.pill.solid{background:var(--ink);color:#000;border-color:var(--ink)}
+.ai{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:999px;padding:1px 8px}.ai::before{content:"✦";font-size:9px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--panel3);display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:var(--muted);flex:none}
+.avatar.me{background:var(--ink);color:#000}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* compose with ask */
+.compose{border:1px solid var(--line2);border-radius:12px;background:#000;margin-top:12px}
+.compose .ch{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.compose .tx{padding:12px;font-size:14px;min-height:64px}
+.compose .cf{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}
+.menu{margin:8px 0 0 auto;width:300px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);padding:6px}
+.menu .o{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px}
+.menu .o.on{background:var(--panel3)}
+.menu .o small{margin-left:auto;color:var(--muted);font-size:11px}
+.menu input{width:100%;background:#000;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:inherit;font-size:12.5px;margin-top:6px}
+/* list */
+.li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.li:last-child{border:0}
+.li .t{display:flex;gap:6px;font-size:11.5px;color:var(--muted);align-items:center}.li .t b{color:var(--text);font-weight:600}
+.li .c{margin-top:2px}.li .k{font-size:12px;color:var(--muted);margin-top:4px}
+.li .ask{margin-top:6px;font-size:12px;color:var(--text);background:var(--panel2);border-radius:8px;padding:6px 9px;display:inline-block}
+.tabs{display:flex;gap:4px;margin:10px 0 0}
+.tabs span{font-size:12px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid transparent}
+.tabs span b{color:var(--text);font-weight:600;margin-left:3px}.tabs .on{border-color:var(--line2);color:var(--text)}
+/* team */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--dim);font-size:11px;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border:0}
+.sel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:8px;padding:4px 10px;font-size:12.5px}
+.sel::after{content:"▾";color:var(--muted);font-size:10px}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.y{color:var(--text)}.n{color:var(--dim)}
+.sw{display:inline-block;width:28px;height:16px;border-radius:999px;background:var(--panel3);position:relative;vertical-align:middle}
+.sw.on{background:var(--ink)}.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#000}.sw.on::after{left:14px}
+.sw:not(.on)::after{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="note"><b>Mockup D. Not built yet.</b> Team roles per client, and handing a reply to a teammate to approve. The roles already exist in mind's data; what's missing is these screens and the hand-off.</p>
+
+<h2 class="s">1 · Ask someone to approve</h2>
+<p class="note">Noa is an <b>Editor</b> on Birthright Israel 10-Day. She can fix the AI's draft but can't post, so her main button reads “Ask to approve” instead of “Send”.</p>
+<div class="two">
+  <div class="frame" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:8px"><span style="font-weight:600">Ben S.</span><span style="color:var(--muted);font-size:12px">Instagram · 1h</span><span class="grow"></span><span class="pill">Eligibility · 72%</span></div>
+    <div style="font-size:15px;margin-top:4px">Can my non-Jewish partner come?</div>
+    <div class="compose">
+      <div class="ch">Reply as <b style="color:var(--text)">@birthrightisrael</b><span class="grow"></span><span class="ai">drafted by AI · edited by Noa</span></div>
+      <div class="tx">Birthright trips are for eligible Jewish young adults, so your partner can't join this trip. There are other ways to explore Israel together, and our team is happy to point you to them 💙</div>
+      <div class="cf"><span class="btn sm">Skip</span><span class="grow"></span><span class="btn p">Ask to approve ▾</span></div>
+    </div>
+    <div class="menu">
+      <div class="tag" style="padding:6px 10px">Who should approve?</div>
+      <div class="o on"><span class="avatar">DL</span>Dana Levi<small>Approver · 3 waiting</small></div>
+      <div class="o"><span class="avatar">GB</span>Galit<small>Admin · 0 waiting</small></div>
+      <div class="o"><span class="avatar">AA</span>Anyone who can approve<small>first to see it</small></div>
+      <input value="Sensitive one, can you check the tone?">
+      <div style="display:flex;padding:8px 4px 2px"><span class="grow"></span><span class="btn p sm">Send to Dana</span></div>
+    </div>
+  </div>
+  <div class="frame" style="padding:20px">
+    <span class="tag">Dana's inbox</span>
+    <div class="tabs"><span class="on">Waiting on me<b>3</b></span><span>All<b>42</b></span><span>I sent<b>0</b></span><span>Done</span></div>
+    <div class="card" style="padding:0;margin-top:12px">
+      <div class="li"><div><div class="t"><span class="avatar">NK</span><b>Noa</b> asked you · 2m</div><div class="c">“Can my non-Jewish partner come?”</div>
+        <div class="ask">Sensitive one, can you check the tone?</div></div><div style="display:flex;gap:6px;align-items:flex-start"><span class="btn sm">Edit</span><span class="btn p sm">Approve</span></div></div>
+      <div class="li"><div><div class="t"><span class="avatar">NK</span><b>Noa</b> asked you · 20m</div><div class="c">“What's the deposit for?”</div><div class="k">↳ The deposit holds your spot and is returned after the trip…</div></div><div style="display:flex;gap:6px;align-items:flex-start"><span class="btn sm">Edit</span><span class="btn p sm">Approve</span></div></div>
+      <div class="li"><div><div class="t"><span class="avatar">GB</span><b>Galit</b> asked you · 1h</div><div class="c">“I was harassed by a staff member on my trip last summer.”</div><div class="k">Escalation · needs a decision, not a reply</div></div><div style="display:flex;gap:6px;align-items:flex-start"><span class="btn sm">Open</span></div></div>
+    </div>
+    <p class="note" style="margin:14px 0 0">Dana gets one email per hand-off, or a digest every 30 minutes if she prefers. If she approves with changes, Noa sees what changed, so the next draft is closer.</p>
+  </div>
+</div>
+
+<h2 class="s">2 · Team, per client</h2>
+<p class="note">Rules → Team. Each client has its own list, so a freelancer can be an Editor on one client and see nothing of the others.</p>
+<div class="frame" style="padding:18px 20px">
+  <div style="display:flex;align-items:center;margin-bottom:8px"><div><span class="tag">Birthright Israel 10-Day</span><div style="font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.03em">Team</div></div><span class="grow"></span><span class="btn p sm">Invite someone</span></div>
+  <table>
+    <tr><th>Person</th><th>Role</th><th>Gets escalations</th><th>Signs in with</th><th></th></tr>
+    <tr><td><span class="avatar me">GB</span>&nbsp; Galit <span style="color:var(--muted)">· galit@mlln.nl</span></td><td><span class="sel">Admin</span></td><td><span class="sw on"></span></td><td style="color:var(--muted)">Google</td><td></td></tr>
+    <tr><td><span class="avatar">DL</span>&nbsp; Dana Levi <span style="color:var(--muted)">· dana@mlln.nl</span></td><td><span class="sel">Approver</span></td><td><span class="sw on"></span></td><td style="color:var(--muted)">Google</td><td></td></tr>
+    <tr><td><span class="avatar">NK</span>&nbsp; Noa K. <span style="color:var(--muted)">· noa@mlln.nl</span></td><td><span class="sel">Editor</span></td><td><span class="sw"></span></td><td style="color:var(--muted)">Google</td><td></td></tr>
+    <tr><td><span class="avatar">MS</span>&nbsp; Maya S. <span style="color:var(--muted)">· client, Birthright Israel</span></td><td><span class="sel">Viewer</span></td><td><span class="sw on"></span></td><td style="color:var(--muted)">Invite pending</td><td style="color:var(--muted);font-size:12px">Resend</td></tr>
+  </table>
+</div>
+
+<div class="frame" style="padding:18px 20px;margin-top:16px">
+  <span class="tag">What each role can do</span>
+  <table class="mx" style="margin-top:10px">
+    <tr><th></th><th>Viewer</th><th>Editor</th><th>Approver</th><th>Admin</th></tr>
+    <tr><td>See the inbox, history and daily note</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td></tr>
+    <tr><td>Edit drafts, write replies, ask someone to approve</td><td class="n">–</td><td class="y">●</td><td class="y">●</td><td class="y">●</td></tr>
+    <tr><td>Approve replies and hides, one or in a batch</td><td class="n">–</td><td class="n">–</td><td class="y">●</td><td class="y">●</td></tr>
+    <tr><td>Delete comments</td><td class="n">–</td><td class="n">–</td><td class="y">●</td><td class="y">●</td></tr>
+    <tr><td>Block accounts</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">●</td></tr>
+    <tr><td>Take and close escalations</td><td class="n">–</td><td class="n">–</td><td class="y">●</td><td class="y">●</td></tr>
+    <tr><td>Rules, voice, team, accounts, export</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">●</td></tr>
+  </table>
+  <p class="note" style="margin:12px 0 0">Block is Admin only: it shuts a person out of the client's Page entirely, which is a client-level call, and on Instagram it has to be done by hand in the app.</p>
+</div>
+</div>
+</body>
+</html>
